@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Shot timer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111315">
+<link rel="icon" href="icon-192.png">
 <style>
 :root{color-scheme:light dark;
   --bg:light-dark(#f1f1ee,#111315);--card:light-dark(#ffffff,#1b1e21);--ink:light-dark(#15171a,#eceff1);
@@ -34,6 +37,8 @@ h1{font-size:24px;margin:0}
   <h1>Shot timer</h1>
   <div class="meta"><span id="conn" class="pill">Odpojené</span><span id="bat"></span></div>
 </header>
+<button id="installBtn" hidden>Inštalovať ako aplikáciu</button>
+<style>#installBtn{width:100%;margin-bottom:12px;background:var(--card);border:1px solid var(--line);font-weight:600}</style>
 <p id="unsupported" class="warn" hidden>Tento prehliadač nepodporuje Web Bluetooth. Otvor stránku v Chrome (Android alebo PC) cez https.</p>
 
 <style>
@@ -437,6 +442,31 @@ $('clearBtn').addEventListener('click', () => {
   sessions = [];
   saveHistory();
   renderHistory();
+});
+
+// ---------- PWA: offline režim a inštalácia ----------
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(err => log('Service worker: ' + err.message));
+}
+
+// Chrome pošle udalosť, keď sa dá stránka nainštalovať. Odložíme si ju
+// a ukážeme vlastné tlačidlo namiesto automatickej lišty.
+let installEvt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installEvt = e;
+  $('installBtn').hidden = false;
+});
+$('installBtn').addEventListener('click', async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  await installEvt.userChoice;
+  installEvt = null;
+  $('installBtn').hidden = true;
+});
+window.addEventListener('appinstalled', () => {
+  $('installBtn').hidden = true;
+  log('Aplikácia nainštalovaná');
 });
 
 // ---------- Štart ----------
