@@ -94,7 +94,7 @@ h1{font-size:24px;margin:0}
 </style>
 <label class="switch">
   <input type="checkbox" id="accToggle" role="switch">
-  <span><b>Spätný ráz (akcelerometer)</b><small id="accHint">Vypnuté: stačí zvuk (test doma)</small></span>
+  <span><b>Spätný ráz (akcelerometer)</b><small id="accHint">Vypnuté: zvuk</small></span>
 </label>
 
 <style>
@@ -410,8 +410,8 @@ function setAcc(on) {
   acc = on;
   $('accToggle').checked = on;
   $('accHint').textContent = on
-    ? 'Zapnuté: zvuk + ráz na zápästí (strelnica)'
-    : 'Vypnuté: stačí zvuk (test doma)';
+    ? 'Zapnuté: zvuk + ráz na zápästí'
+    : 'Vypnuté: zvuk';
 }
 
 function addShot(n, t, split) {
