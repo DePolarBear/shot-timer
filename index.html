@@ -81,6 +81,23 @@ h1{font-size:24px;margin:0}
 </div>
 
 <style>
+.switch{display:flex;align-items:center;gap:14px;margin-top:10px;padding:10px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;cursor:pointer;min-height:64px}
+.switch input{appearance:none;flex:none;width:52px;height:30px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;margin:0;transition:background .15s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.switch input:checked{background:var(--go)}
+.switch input:checked::after{transform:translateX(22px)}
+.switch input:disabled{opacity:.4;cursor:default}
+.switch input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.switch b{display:block}
+.switch small{color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){.switch input,.switch input::after{transition:none}}
+</style>
+<label class="switch">
+  <input type="checkbox" id="accToggle" role="switch">
+  <span><b>Spätný ráz (akcelerometer)</b><small id="accHint">Vypnuté: stačí zvuk (test doma)</small></span>
+</label>
+
+<style>
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;background:var(--card);border-radius:14px;overflow:hidden}
 th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line)}
 th:first-child,td:first-child{text-align:left;width:3em}
@@ -114,6 +131,7 @@ select{font:inherit;font-size:16px;min-height:48px;flex:1;padding:0 12px;border-
 .hItem .hDate{color:var(--ink);font-size:15px}
 .hItem table{border-top:1px solid var(--line);border-radius:0}
 .hItem .del{margin:8px 14px 12px;padding:0 14px;background:transparent;border:1px solid var(--stop);color:var(--stop);min-height:44px}
+.hDet{margin:0;padding:0 14px 8px}.hDet:empty{display:none}
 #clearBtn{margin-top:8px;background:transparent;color:var(--stop);text-decoration:underline;padding:0}
 </style>
 <h2>História</h2>
@@ -159,6 +177,7 @@ let cmdChar = null;       // charakteristika na príkazy, null = nie sme pripoje
 let writeQueue = Promise.resolve();
 let state = 'IDLE';
 let mode = 0;
+let acc = false;          // je na M5 zapnutý akcelerometer?
 let shots = [];           // výstrely aktuálneho cvičenia: { n, t, split }
 let lastMax = null;       // { mic, g } z poslednej správy MAX
 let pendingSave = false;  // cvičenie začalo, po STATE DONE ho uložíme
@@ -183,6 +202,7 @@ function saveSession() {
   sessions.unshift({
     ts: Date.now(),                                  // kedy sa cvičenie skončilo
     mode,
+    acc,                                             // true = zvuk + ráz, false = len zvuk
     shots: shots.map(s => ({ t: s.t, split: s.split })),
     maxMic: lastMax ? lastMax.mic : null,
     maxG: lastMax ? lastMax.g : null,
@@ -238,6 +258,7 @@ function historyItem(h) {
       el('span', { textContent: 'prvý ' + h.shots[0].t.toFixed(2) }),
       el('b', { textContent: last.t.toFixed(2) }),
     ]),
+    el('p', { className: 'muted hDet', textContent: h.acc === undefined ? '' : 'Detekcia: ' + (h.acc ? 'zvuk + spätný ráz' : 'len zvuk') }),
     shotTable(h.shots),
     del,
   ]);
@@ -264,12 +285,13 @@ function renderHistory() {
 function exportCsv() {
   if (!sessions.length) return;
   const num = v => v === null ? '' : v.toFixed(2).replace('.', ',');
-  const rows = [['Dátum', 'Čas', 'Režim', 'Výstrel', 'Čas od pípnutia (s)', 'Split (s)']];
+  const rows = [['Dátum', 'Čas', 'Režim', 'Detekcia', 'Výstrel', 'Čas od pípnutia (s)', 'Split (s)']];
   for (const h of [...sessions].reverse()) {          // od najstaršieho
     const d = new Date(h.ts);
+    const det = h.acc === undefined ? '' : (h.acc ? 'zvuk + ráz' : 'len zvuk');   // staré záznamy to nemajú
     h.shots.forEach((s, i) => rows.push([
       d.toLocaleDateString('sk-SK'), d.toLocaleTimeString('sk-SK'),
-      MODE_NAME[h.mode] || h.mode, i + 1, num(s.t), num(s.split),
+      MODE_NAME[h.mode] || h.mode, det, i + 1, num(s.t), num(s.split),
     ]));
   }
   const csv = '﻿' + rows.map(r => r.join(';')).join('\r\n');   // BOM, aby Excel zobrazil diakritiku
@@ -343,6 +365,7 @@ function onMessage(msg) {
   const [type, ...a] = msg.trim().split(' ');
   if (type === 'STATE')     setState(a[0]);
   else if (type === 'MODE') setMode(Number(a[0]));
+  else if (type === 'ACC')  setAcc(a[0] === '1');
   else if (type === 'BAT')  $('bat').textContent = `Batéria ${Number(a[0])} %`;
   else if (type === 'SHOT') addShot(Number(a[0]), Number(a[1]), Number(a[2]));
   else if (type === 'MAX') {
@@ -380,6 +403,15 @@ function setState(s) {
 function setMode(m) {
   mode = m;
   updateButtons();
+}
+
+// Stav prepínača berieme vždy z potvrdenia od M5, nie z kliknutia
+function setAcc(on) {
+  acc = on;
+  $('accToggle').checked = on;
+  $('accHint').textContent = on
+    ? 'Zapnuté: zvuk + ráz na zápästí (strelnica)'
+    : 'Vypnuté: stačí zvuk (test doma)';
 }
 
 function addShot(n, t, split) {
@@ -422,6 +454,7 @@ function updateButtons() {
     b.disabled = !connected || busy;
     b.setAttribute('aria-pressed', Number(b.dataset.mode) === mode);
   }
+  $('accToggle').disabled = !connected || busy;      // počas merania sa nemení
 }
 
 // ---------- Tlačidlá ----------
@@ -434,6 +467,12 @@ $('mainBtn').addEventListener('click', () => {
 for (const b of document.querySelectorAll('#modes button')) {
   b.addEventListener('click', () => send('MODE ' + b.dataset.mode));
 }
+
+$('accToggle').addEventListener('change', e => {
+  const want = e.target.checked;
+  e.target.checked = acc;              // vráť späť, kým M5 nepotvrdí správou ACC
+  send('ACC ' + (want ? 1 : 0));
+});
 
 $('hFilter').addEventListener('change', renderHistory);
 $('csvBtn').addEventListener('click', exportCsv);
