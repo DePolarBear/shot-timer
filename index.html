@@ -93,6 +93,43 @@ pre{background:var(--card);border:1px solid var(--line);border-radius:12px;paddi
 <p id="empty" class="muted">Zatiaľ žiadne výstrely.</p>
 <p id="max" class="muted"></p>
 
+<style>
+.hBar{display:flex;gap:8px;align-items:center}
+select{font:inherit;font-size:16px;min-height:48px;flex:1;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#csvBtn{background:var(--card);border:1px solid var(--line);padding:0 16px;font-weight:600}
+.stats4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0}
+.stats4 div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.stats4 span{display:block;font-size:13px;color:var(--mut)}
+.stats4 b{font-size:22px;font-variant-numeric:tabular-nums}
+.hItem{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.hItem summary{display:grid;grid-template-columns:1fr auto auto auto;gap:12px;align-items:center;padding:6px 14px;min-height:52px;cursor:pointer;list-style:none;font-variant-numeric:tabular-nums}
+.hItem summary::-webkit-details-marker{display:none}
+.hItem summary b{font-size:20px}
+.hItem summary span{color:var(--mut);font-size:14px}
+.hItem .hDate{color:var(--ink);font-size:15px}
+.hItem table{border-top:1px solid var(--line);border-radius:0}
+.hItem .del{margin:8px 14px 12px;padding:0 14px;background:transparent;border:1px solid var(--stop);color:var(--stop);min-height:44px}
+#clearBtn{margin-top:8px;background:transparent;color:var(--stop);text-decoration:underline;padding:0}
+</style>
+<h2>História</h2>
+<div class="hBar">
+  <select id="hFilter" aria-label="Režim v histórii">
+    <option value="0">Bez limitu</option>
+    <option value="1">1 výstrel</option>
+    <option value="3">3 výstrely</option>
+  </select>
+  <button id="csvBtn">Export CSV</button>
+</div>
+<div class="stats4">
+  <div><span>Cvičení</span><b id="hCount">0</b></div>
+  <div><span>Najlepší prvý výstrel</span><b id="hBestFirst">-</b></div>
+  <div><span>Priemer prvého výstrelu</span><b id="hAvgFirst">-</b></div>
+  <div><span>Najlepší celkový čas</span><b id="hBestTotal">-</b></div>
+</div>
+<div id="hList"></div>
+<p id="hEmpty" class="muted">V tomto režime zatiaľ nie je uložené žiadne cvičenie.</p>
+<button id="clearBtn">Zmazať celú históriu</button>
+
 <details>
   <summary>Log komunikácie</summary>
   <pre id="log"></pre>
@@ -118,6 +155,128 @@ let writeQueue = Promise.resolve();
 let state = 'IDLE';
 let mode = 0;
 let shots = [];           // výstrely aktuálneho cvičenia: { n, t, split }
+let lastMax = null;       // { mic, g } z poslednej správy MAX
+let pendingSave = false;  // cvičenie začalo, po STATE DONE ho uložíme
+
+// ---------- História (localStorage) ----------
+const STORE_KEY = 'shotTimer.sessions.v1';
+const MODE_NAME = { 0: 'bez limitu', 1: '1 výstrel', 3: '3 výstrely' };
+let sessions = loadHistory();     // najnovšie cvičenie je na začiatku poľa
+let persistAsked = false;
+
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY)) || []; }
+  catch { return []; }
+}
+
+function saveHistory() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(sessions)); }
+  catch (err) { log('Ukladanie zlyhalo: ' + err.message); }
+}
+
+function saveSession() {
+  sessions.unshift({
+    ts: Date.now(),                                  // kedy sa cvičenie skončilo
+    mode,
+    shots: shots.map(s => ({ t: s.t, split: s.split })),
+    maxMic: lastMax ? lastMax.mic : null,
+    maxG: lastMax ? lastMax.g : null,
+  });
+  saveHistory();
+  requestPersist();
+  $('hFilter').value = String(mode);                 // ukáž režim, ktorý sa práve strieľal
+  renderHistory();
+  log('Cvičenie uložené do histórie');
+}
+
+// Požiadame Chrome, aby úložisko nemazal ani pri nedostatku miesta
+async function requestPersist() {
+  if (persistAsked || !navigator.storage || !navigator.storage.persist) return;
+  persistAsked = true;
+  const ok = await navigator.storage.persist();
+  log(ok ? 'Trvalé úložisko povolené' : 'Trvalé úložisko nepovolené');
+}
+
+// Malý pomocník na tvorbu HTML prvkov (text vždy cez textContent)
+function el(tag, props = {}, children = []) {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...children);
+  return e;
+}
+
+function shotTable(list) {
+  const rows = list.map((s, i) => el('tr', {}, [
+    el('td', { textContent: i + 1 }),
+    el('td', { textContent: s.t.toFixed(2) }),
+    el('td', { textContent: s.split !== null ? s.split.toFixed(2) : '-' }),
+  ]));
+  return el('table', {}, [
+    el('thead', {}, [el('tr', {}, [el('th', { textContent: '#' }), el('th', { textContent: 'Čas (s)' }), el('th', { textContent: 'Split (s)' })])]),
+    el('tbody', {}, rows),
+  ]);
+}
+
+function historyItem(h) {
+  const last = h.shots[h.shots.length - 1];
+  const date = new Date(h.ts).toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const del = el('button', { className: 'del', textContent: 'Zmazať cvičenie' });
+  del.addEventListener('click', () => {
+    if (!confirm('Zmazať toto cvičenie?')) return;
+    sessions = sessions.filter(x => x.ts !== h.ts);
+    saveHistory();
+    renderHistory();
+  });
+  return el('details', { className: 'hItem' }, [
+    el('summary', {}, [
+      el('span', { className: 'hDate', textContent: date }),
+      el('span', { textContent: h.shots.length + '×' }),
+      el('span', { textContent: 'prvý ' + h.shots[0].t.toFixed(2) }),
+      el('b', { textContent: last.t.toFixed(2) }),
+    ]),
+    shotTable(h.shots),
+    del,
+  ]);
+}
+
+function renderHistory() {
+  const m = Number($('hFilter').value);
+  const list = sessions.filter(h => h.mode === m);
+  const firsts = list.map(h => h.shots[0].t);
+  const totals = list.map(h => h.shots[h.shots.length - 1].t);
+  const fmt = arr => arr.length ? arr : null;
+
+  $('hCount').textContent = list.length;
+  $('hBestFirst').textContent = fmt(firsts) ? Math.min(...firsts).toFixed(2) : '-';
+  $('hAvgFirst').textContent  = fmt(firsts) ? (firsts.reduce((a, b) => a + b, 0) / firsts.length).toFixed(2) : '-';
+  $('hBestTotal').textContent = fmt(totals) ? Math.min(...totals).toFixed(2) : '-';
+
+  $('hList').replaceChildren(...list.map(historyItem));
+  $('hEmpty').hidden = list.length > 0;
+  $('clearBtn').hidden = sessions.length === 0;
+}
+
+// CSV pre slovenský Excel: oddeľovač ";" a desatinná čiarka
+function exportCsv() {
+  if (!sessions.length) return;
+  const num = v => v === null ? '' : v.toFixed(2).replace('.', ',');
+  const rows = [['Dátum', 'Čas', 'Režim', 'Výstrel', 'Čas od pípnutia (s)', 'Split (s)']];
+  for (const h of [...sessions].reverse()) {          // od najstaršieho
+    const d = new Date(h.ts);
+    h.shots.forEach((s, i) => rows.push([
+      d.toLocaleDateString('sk-SK'), d.toLocaleTimeString('sk-SK'),
+      MODE_NAME[h.mode] || h.mode, i + 1, num(s.t), num(s.split),
+    ]));
+  }
+  const csv = '﻿' + rows.map(r => r.join(';')).join('\r\n');   // BOM, aby Excel zobrazil diakritiku
+  const now = new Date();
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const a = el('a', {
+    href: URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })),
+    download: `shot-timer-${day}.csv`,
+  });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
 
 // ---------- Log ----------
 function log(text) {
@@ -158,6 +317,7 @@ async function connect() {
 
 function onDisconnected() {
   cmdChar = null;
+  pendingSave = false;      // časť výstrelov mohla prísť počas odpojenia, také cvičenie neukladáme
   setConn('Odpojené', false);
   log('Timer sa odpojil');
 }
@@ -180,7 +340,10 @@ function onMessage(msg) {
   else if (type === 'MODE') setMode(Number(a[0]));
   else if (type === 'BAT')  $('bat').textContent = `Batéria ${Number(a[0])} %`;
   else if (type === 'SHOT') addShot(Number(a[0]), Number(a[1]), Number(a[2]));
-  else if (type === 'MAX')  $('max').textContent = `Max. hlasitosť ${Number(a[0])}, max. ráz ${Number(a[1])} g`;
+  else if (type === 'MAX') {
+    lastMax = { mic: Number(a[0]), g: Number(a[1]) };
+    $('max').textContent = `Max. hlasitosť ${lastMax.mic}, max. ráz ${lastMax.g} g`;
+  }
 }
 
 // ---------- Stav a zobrazenie ----------
@@ -193,8 +356,15 @@ function setConn(text, on) {
 function setState(s) {
   if (s === 'WAIT') {               // nové cvičenie (spustené z mobilu aj tlačidlom na M5)
     shots = [];
+    lastMax = null;
+    pendingSave = true;
     $('max').textContent = '';
     renderShots();
+  }
+  if (s === 'IDLE') pendingSave = false;              // zrušené čakanie
+  if (s === 'DONE' && pendingSave) {                  // DONE z príkazu STATUS neukladáme druhýkrát
+    pendingSave = false;
+    if (shots.length) saveSession();
   }
   state = s;
   $('panel').dataset.state = s;
@@ -260,12 +430,23 @@ for (const b of document.querySelectorAll('#modes button')) {
   b.addEventListener('click', () => send('MODE ' + b.dataset.mode));
 }
 
+$('hFilter').addEventListener('change', renderHistory);
+$('csvBtn').addEventListener('click', exportCsv);
+$('clearBtn').addEventListener('click', () => {
+  if (!confirm('Naozaj zmazať celú históriu? Vráti sa to len zo zálohy CSV.')) return;
+  sessions = [];
+  saveHistory();
+  renderHistory();
+});
+
 // ---------- Štart ----------
 if (!('bluetooth' in navigator)) {
   $('unsupported').hidden = false;
   $('mainBtn').disabled = true;
 }
+if (sessions.length) $('hFilter').value = String(sessions[0].mode);   // režim posledného cvičenia
 renderShots();
+renderHistory();
 updateButtons();
 }
 </script>
