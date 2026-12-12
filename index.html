@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shot timer</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f1f1ee,#111315);--card:light-dark(#ffffff,#1b1e21);--ink:light-dark(#15171a,#eceff1);
+  --mut:light-dark(#5f666c,#9aa1a7);--line:light-dark(#dadcd8,#2c3135);
+  --acc:#f28c1b;--go:#1c9f50;--stop:#cf3a2f;--blue:#2a6ad1}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:12px 16px 48px}
+button{font:inherit;border:0;border-radius:14px;min-height:48px;cursor:pointer;color:inherit}
+button:disabled{opacity:.4;cursor:default}
+button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+h2{font-size:18px;margin:28px 0 8px}
+.muted{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+h1{font-size:24px;margin:0}
+.meta{display:flex;gap:8px;align-items:center;font-size:14px}
+.pill{padding:4px 10px;border-radius:99px;background:var(--line);color:var(--mut)}
+.pill.on{background:var(--blue);color:#fff}
+.warn{background:#fde6c8;color:#5a3200;padding:12px;border-radius:12px}
+</style>
+<header>
+  <h1>Shot timer</h1>
+  <div class="meta"><span id="conn" class="pill">Odpojené</span><span id="bat"></span></div>
+</header>
+<p id="unsupported" class="warn" hidden>Tento prehliadač nepodporuje Web Bluetooth. Otvor stránku v Chrome (Android alebo PC) cez https.</p>
+
+<style>
+#panel{background:#0c0e0f;color:#fff;border-radius:20px;padding:14px 18px 20px;text-align:center;border-top:10px solid #4a4f54}
+#panel[data-state=WAIT]{background:var(--acc);color:#111;border-color:#b8600a}
+#panel[data-state=RUN]{border-color:var(--go)}
+#panel[data-state=DONE]{border-color:var(--blue)}
+#stateText{font-weight:700;font-size:18px;opacity:.85}
+#bigTime{font-size:clamp(72px,26vw,132px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em;margin:10px 0 6px}
+#sub{min-height:24px;opacity:.8;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0 14px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 10px}
+.stats span{display:block;font-size:13px;color:var(--mut)}
+.stats b{font-size:22px;font-variant-numeric:tabular-nums}
+</style>
+<section id="panel" data-state="IDLE">
+  <div id="stateText">Pripravený</div>
+  <div id="bigTime">0.00</div>
+  <div id="sub"></div>
+</section>
+<div class="stats">
+  <div><span>Výstrely</span><b id="stCount">0</b></div>
+  <div><span>Prvý výstrel</span><b id="stFirst">-</b></div>
+  <div><span>Celkový čas</span><b id="stTotal">-</b></div>
+</div>
+
+<style>
+#mainBtn{width:100%;min-height:76px;font-size:26px;font-weight:800;color:#fff;background:var(--blue)}
+#mainBtn.start{background:var(--go)}
+#mainBtn.stop{background:var(--stop)}
+#modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#modes button{background:var(--card);border:1px solid var(--line);font-weight:600}
+#modes button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+</style>
+<button id="mainBtn">Pripojiť timer</button>
+<div id="modes" role="group" aria-label="Režim">
+  <button data-mode="0">Bez limitu</button>
+  <button data-mode="1">1 výstrel</button>
+  <button data-mode="3">3 výstrely</button>
+</div>
+
+<style>
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;background:var(--card);border-radius:14px;overflow:hidden}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;width:3em}
+th{font-size:13px;color:var(--mut);font-weight:600}
+tr:last-child td{border-bottom:0}
+details{margin-top:28px}
+summary{cursor:pointer;color:var(--mut);min-height:44px;display:flex;align-items:center}
+pre{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;font-size:13px;max-height:240px;overflow:auto;white-space:pre-wrap}
+</style>
+<h2>Výstrely</h2>
+<table>
+  <thead><tr><th>#</th><th>Čas (s)</th><th>Split (s)</th></tr></thead>
+  <tbody id="shotRows"></tbody>
+</table>
+<p id="empty" class="muted">Zatiaľ žiadne výstrely.</p>
+<p id="max" class="muted"></p>
+
+<details>
+  <summary>Log komunikácie</summary>
+  <pre id="log"></pre>
+</details>
+
+</main>
+
+<script>
+{
+// ===== UUID musia sedieť s M5 (shot_timer.ino) =====
+const SERVICE_UUID = '964b9c20-ceee-417e-8776-b3af195d450d';
+const CMD_UUID     = '71c3f70e-32e7-4279-83c9-78e0732dbca3';  // telefón -> M5
+const EVT_UUID     = 'd1b6e690-9c1d-4b72-b91e-efbcf7163b70';  // M5 -> telefón
+
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+const dec = new TextDecoder();
+const STATE_TEXT = { IDLE: 'Pripravený', WAIT: 'Priprav sa…', RUN: 'Meranie', DONE: 'Hotovo' };
+
+let device = null;        // vybrané BLE zariadenie (zostane aj po odpojení, kvôli rýchlemu pripojeniu)
+let cmdChar = null;       // charakteristika na príkazy, null = nie sme pripojení
+let writeQueue = Promise.resolve();
+let state = 'IDLE';
+let mode = 0;
+let shots = [];           // výstrely aktuálneho cvičenia: { n, t, split }
+
+// ---------- Log ----------
+function log(text) {
+  const time = new Date().toLocaleTimeString('sk-SK');
+  const pre = $('log');
+  pre.textContent = `${time}  ${text}\n` + pre.textContent.split('\n').slice(0, 100).join('\n');
+}
+
+// ---------- Bluetooth ----------
+async function connect() {
+  try {
+    if (!device) {
+      // Chrome ukáže zoznam zariadení, ktoré ohlasujú našu službu
+      device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE_UUID] }] });
+      device.addEventListener('gattserverdisconnected', onDisconnected);
+    }
+    setConn('Pripájam…', false);
+    const server  = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+    cmdChar = await service.getCharacteristic(CMD_UUID);
+    const evtChar = await service.getCharacteristic(EVT_UUID);
+
+    evtChar.addEventListener('characteristicvaluechanged',
+      e => onMessage(dec.decode(e.target.value)));
+    // Až po zapnutí notifikácií nám M5 začne posielať správy
+    // (presne to chýbalo pri prvom STATUS v nRF Connect)
+    await evtChar.startNotifications();
+
+    setConn('Pripojené', true);
+    log('Pripojené k ' + (device.name || 'timeru'));
+    send('STATUS');
+  } catch (err) {
+    log('Chyba: ' + err.message);
+    cmdChar = null;
+    setConn('Odpojené', false);
+  }
+}
+
+function onDisconnected() {
+  cmdChar = null;
+  setConn('Odpojené', false);
+  log('Timer sa odpojil');
+}
+
+// GATT zvládne len jednu operáciu naraz, preto zápisy radíme za seba
+function send(text) {
+  const c = cmdChar;
+  if (!c) return;
+  log('→ ' + text);
+  writeQueue = writeQueue
+    .then(() => c.writeValueWithResponse(enc.encode(text)))
+    .catch(err => log('Chyba zápisu: ' + err.message));
+}
+
+// Správy z M5: "STATE RUN", "MODE 3", "BAT 87", "SHOT 2 1.45 0.25", "MAX 65503 4.2"
+function onMessage(msg) {
+  log('← ' + msg);
+  const [type, ...a] = msg.trim().split(' ');
+  if (type === 'STATE')     setState(a[0]);
+  else if (type === 'MODE') setMode(Number(a[0]));
+  else if (type === 'BAT')  $('bat').textContent = `Batéria ${Number(a[0])} %`;
+  else if (type === 'SHOT') addShot(Number(a[0]), Number(a[1]), Number(a[2]));
+  else if (type === 'MAX')  $('max').textContent = `Max. hlasitosť ${Number(a[0])}, max. ráz ${Number(a[1])} g`;
+}
+
+// ---------- Stav a zobrazenie ----------
+function setConn(text, on) {
+  $('conn').textContent = text;
+  $('conn').classList.toggle('on', on);
+  updateButtons();
+}
+
+function setState(s) {
+  if (s === 'WAIT') {               // nové cvičenie (spustené z mobilu aj tlačidlom na M5)
+    shots = [];
+    $('max').textContent = '';
+    renderShots();
+  }
+  state = s;
+  $('panel').dataset.state = s;
+  $('stateText').textContent = STATE_TEXT[s] || s;
+  updateButtons();
+}
+
+function setMode(m) {
+  mode = m;
+  updateButtons();
+}
+
+function addShot(n, t, split) {
+  shots.push({ n, t, split: n > 1 ? split : null });
+  renderShots();
+}
+
+function renderShots() {
+  const last = shots[shots.length - 1];
+  $('bigTime').textContent = last ? last.t.toFixed(2) : '0.00';
+  $('sub').textContent = last
+    ? `výstrel ${last.n}` + (last.split !== null ? `  ·  split ${last.split.toFixed(2)}` : '')
+    : '';
+  $('stCount').textContent = shots.length;
+  $('stFirst').textContent = shots.length ? shots[0].t.toFixed(2) : '-';
+  $('stTotal').textContent = last ? last.t.toFixed(2) : '-';
+
+  const rows = shots.map(s => {
+    const tr = document.createElement('tr');
+    for (const v of [s.n, s.t.toFixed(2), s.split !== null ? s.split.toFixed(2) : '-']) {
+      const td = document.createElement('td');
+      td.textContent = v;
+      tr.append(td);
+    }
+    return tr;
+  });
+  $('shotRows').replaceChildren(...rows);
+  $('empty').hidden = shots.length > 0;
+}
+
+function updateButtons() {
+  const connected = cmdChar !== null;
+  const busy = state === 'WAIT' || state === 'RUN';
+  const btn = $('mainBtn');
+  if (!connected)  { btn.textContent = device ? 'Pripojiť znova' : 'Pripojiť timer'; btn.className = ''; }
+  else if (busy)   { btn.textContent = 'STOP';  btn.className = 'stop'; }
+  else             { btn.textContent = 'ŠTART'; btn.className = 'start'; }
+
+  for (const b of document.querySelectorAll('#modes button')) {
+    b.disabled = !connected || busy;
+    b.setAttribute('aria-pressed', Number(b.dataset.mode) === mode);
+  }
+}
+
+// ---------- Tlačidlá ----------
+$('mainBtn').addEventListener('click', () => {
+  if (!cmdChar) connect();
+  else if (state === 'WAIT' || state === 'RUN') send('STOP');
+  else send('START');
+});
+
+for (const b of document.querySelectorAll('#modes button')) {
+  b.addEventListener('click', () => send('MODE ' + b.dataset.mode));
+}
+
+// ---------- Štart ----------
+if (!('bluetooth' in navigator)) {
+  $('unsupported').hidden = false;
+  $('mainBtn').disabled = true;
+}
+renderShots();
+updateButtons();
+}
+</script>
+</body>
+</html>
