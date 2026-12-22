@@ -28,9 +28,10 @@ h2{font-size:18px;margin:28px 0 8px}
 
 <style>
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
-h1{font-size:24px;margin:0}
-.meta{display:flex;gap:8px;align-items:center;font-size:14px}
-.pill{padding:4px 10px;border-radius:99px;background:var(--line);color:var(--mut)}
+h1{font-size:24px;margin:0;white-space:nowrap;flex:none}
+.meta{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px 8px;align-items:center;font-size:14px}
+#bat{white-space:nowrap}
+.pill{padding:4px 10px;border-radius:99px;background:var(--line);color:var(--mut);white-space:nowrap}
 .pill.on{background:var(--blue);color:#fff}
 .warn{background:#fde6c8;color:#5a3200;padding:12px;border-radius:12px}
 .langBtn{min-height:40px;min-width:48px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
