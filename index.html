@@ -34,12 +34,28 @@ h1{font-size:24px;margin:0;white-space:nowrap;flex:none}
 .pill{padding:4px 10px;border-radius:99px;background:var(--line);color:var(--mut);white-space:nowrap}
 .pill.on{background:var(--blue);color:#fff}
 .warn{background:#fde6c8;color:#5a3200;padding:12px;border-radius:12px}
-.langBtn{min-height:40px;min-width:48px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.langWrap{position:relative}
+.langBtn{display:flex;align-items:center;gap:5px;min-height:40px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
+.langBtn svg{color:var(--mut)}
+.langMenu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:170px;padding:4px;display:grid;gap:2px;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.langMenu button{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;background:transparent;text-align:left;font-size:15px}
+.langMenu button:hover{background:var(--line)}
+.langMenu button::before{content:"";width:16px;flex:none;color:var(--blue);font-weight:800}
+.langMenu button[aria-checked=true]{font-weight:700}
+.langMenu button[aria-checked=true]::before{content:"✓"}
+.langMenu small{margin-left:auto;color:var(--mut);font-size:12px;font-weight:600}
 </style>
 <header>
   <h1>Shot timer</h1>
   <div class="meta"><span id="conn" class="pill">Odpojené</span><span id="bat"></span>
-    <button id="langBtn" class="langBtn" lang="en" aria-label="Switch to English">EN</button></div>
+    <div class="langWrap">
+      <button id="langBtn" class="langBtn" aria-haspopup="true" aria-expanded="false" aria-controls="langMenu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></g></svg><span id="langCur">SK</span><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div id="langMenu" class="langMenu" role="menu" hidden>
+        <button role="menuitemradio" data-lang="sk" lang="sk">Slovenčina<small>SK</small></button>
+        <button role="menuitemradio" data-lang="en" lang="en">English<small>EN</small></button>
+      </div>
+    </div></div>
 </header>
 <button id="installBtn" hidden>Inštalovať ako aplikáciu</button>
 <style>#installBtn{width:100%;margin-bottom:12px;background:var(--card);border:1px solid var(--line);font-weight:600}</style>
@@ -670,17 +686,39 @@ function translateStatic() {
 }
 translateStatic();
 
-// Prepínač jazyka: v slovenčine ukazuje EN, v angličtine SK
+// Výber jazyka: tlačidlo ukazuje aktuálny jazyk, po ťuknutí sa rozbalí zoznam jazykov
 {
-  const btn = document.getElementById('langBtn');
-  btn.textContent = EN ? 'SK' : 'EN';
-  btn.lang = EN ? 'sk' : 'en';
-  btn.setAttribute('aria-label', EN ? 'Prepnúť do slovenčiny' : 'Switch to English');
-  btn.addEventListener('click', () => {
+  const btn = document.getElementById('langBtn'), menu = document.getElementById('langMenu');
+  const items = [...menu.querySelectorAll('[data-lang]')];
+  document.getElementById('langCur').textContent = lang.toUpperCase();
+  btn.setAttribute('aria-label', L('Jazyk: slovenčina', 'Language: English'));
+  btn.title = L('Jazyk', 'Language');
+  for (const it of items) it.setAttribute('aria-checked', it.dataset.lang === lang);
+
+  const close = () => { menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); };
+  const open = () => {
+    menu.hidden = false;
+    btn.setAttribute('aria-expanded', 'true');
+    items.find(it => it.dataset.lang === lang).focus();
+  };
+  btn.addEventListener('click', e => { e.stopPropagation(); menu.hidden ? open() : close(); });
+  document.addEventListener('click', e => { if (!menu.hidden && !menu.contains(e.target)) close(); });
+  document.addEventListener('keydown', e => {
+    if (menu.hidden) return;
+    if (e.key === 'Escape') { close(); btn.focus(); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {             // šípky prechádzajú jazyky
+      e.preventDefault();
+      const i = items.indexOf(document.activeElement), d = e.key === 'ArrowDown' ? 1 : -1;
+      items[(i + d + items.length) % items.length].focus();
+    }
+  });
+  for (const it of items) it.addEventListener('click', () => {
+    close();
+    if (it.dataset.lang === lang) return;                              // už je zvolený
     // nové načítanie odpojí Bluetooth timer, preto sa radšej opýtame
     if (document.getElementById('conn').classList.contains('on')
       && !confirm(L('Prepnutie jazyka odpojí timer. Pokračovať?', 'Switching language disconnects the timer. Continue?'))) return;
-    try { localStorage.setItem(LANG_KEY, EN ? 'sk' : 'en'); } catch {}
+    try { localStorage.setItem(LANG_KEY, it.dataset.lang); } catch {}
     location.reload();
   });
 }
