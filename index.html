@@ -33,10 +33,12 @@ h1{font-size:24px;margin:0}
 .pill{padding:4px 10px;border-radius:99px;background:var(--line);color:var(--mut)}
 .pill.on{background:var(--blue);color:#fff}
 .warn{background:#fde6c8;color:#5a3200;padding:12px;border-radius:12px}
+.langBtn{min-height:40px;min-width:48px;padding:0 10px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-weight:700;font-size:14px}
 </style>
 <header>
   <h1>Shot timer</h1>
-  <div class="meta"><span id="conn" class="pill">Odpojené</span><span id="bat"></span></div>
+  <div class="meta"><span id="conn" class="pill">Odpojené</span><span id="bat"></span>
+    <button id="langBtn" class="langBtn" lang="en" aria-label="Switch to English">EN</button></div>
 </header>
 <button id="installBtn" hidden>Inštalovať ako aplikáciu</button>
 <style>#installBtn{width:100%;margin-bottom:12px;background:var(--card);border:1px solid var(--line);font-weight:600}</style>
@@ -49,10 +51,10 @@ main{padding-bottom:104px}
 .tabs button[aria-current=page]{color:var(--ink);background:var(--line)}
 </style>
 <nav class="tabs" aria-label="Záložky">
-  <button data-tab="timer">Timer</button>
   <button data-tab="strelnica">Strelnica</button>
-  <button data-tab="statistiky">Štatistiky</button>
   <button data-tab="vybava">Zbrane a náboje</button>
+  <button data-tab="statistiky">Štatistiky</button>
+  <button data-tab="timer">Timer</button>
 </nav>
 
 <div id="tab-timer" class="tab">
@@ -183,7 +185,12 @@ select{font:inherit;font-size:16px;min-height:48px;flex:1;padding:0 12px;border-
 .rRounds{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px}
 .rRounds button{flex:0 0 auto;padding:0 14px;min-height:44px;background:var(--card);border:1px solid var(--line);font-weight:600}
 .rRounds button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#tgt{display:block;width:100%;height:auto;aspect-ratio:1;margin:8px 0 4px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.3);
+.tgtWrap{position:relative;margin:8px 0 4px}
+.zoomBtns{position:absolute;top:8px;right:8px;display:flex;flex-direction:column;gap:6px}
+.zoomBtns button{width:44px;height:44px;min-height:44px;padding:0;border-radius:12px;display:grid;place-items:center;
+  background:rgba(255,255,255,.92);color:#15171a;border:1px solid rgba(0,0,0,.18);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.zoomBtns button:disabled{opacity:.35}
+#tgt{display:block;width:100%;height:auto;aspect-ratio:1;margin:0;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.3);
   touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
 .rHint{margin:0 0 10px}
 .rBtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -208,6 +215,7 @@ details.explain{margin:4px 0 14px}
 .kAuto{border:3px solid #ffd21f}
 .kHand{border:3px solid #ff4fd8}
 .kRing{border:2px solid #19a7ff;box-shadow:none}
+.kZoom{box-shadow:none;border-radius:4px;border:1px solid var(--mut);font-size:13px;line-height:14px;text-align:center;font-weight:700;color:var(--ink)}
 #rReviewOk{margin-top:8px}
 #rPhotoStatus{margin:6px 0 0;min-height:1.5em}
 #rPhotoStatus.err{color:var(--stop)}
@@ -241,14 +249,22 @@ details.explain{margin:4px 0 14px}
 <section id="rActive" hidden>
   <div class="rHead"><h2 id="rTitle"></h2><p id="rSub" class="muted"></p></div>
   <div id="rRounds" class="rRounds" role="group" aria-label="Kolá"></div>
+  <div class="tgtWrap">
   <svg id="tgt" viewBox="-275 -275 550 550" role="img" aria-label="Terč, ťukni na miesto zásahu"><use href="#tgtArt"></use><g id="tgtPhoto"></g><g id="tgtHits"></g><g id="tgtMpi"></g></svg>
-  <p class="muted rHint">Ťukni na miesto diery. Kým držíš prst, lupa ukáže presné miesto a môžeš ho posunúť. Keď prst potiahneš mimo terča, zásah sa nezapíše.</p>
+  <div class="zoomBtns">
+    <button id="zIn" aria-label="Priblížiť" title="Priblížiť"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="zOut" aria-label="Oddialiť" title="Oddialiť"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="zFit" aria-label="Celý terč" title="Celý terč" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  </div>
+  <p class="muted rHint">Ťukni na miesto diery. Kým držíš prst, lupa ukáže presné miesto a môžeš ho posunúť. Keď prst potiahneš mimo terča, zásah sa nezapíše. Dvoma prstami terč priblížiš a posunieš.</p>
   <div id="rReview" class="review" hidden>
     <p id="rReviewMsg"></p>
     <ul class="howto">
       <li><span class="key kAuto"></span>nájdená diera: ťukni na krúžok a odstrániš ho</li>
       <li><span class="key kHand"></span>diera, ktorú si pridal ťuknutím na miesto bez krúžku</li>
       <li><span class="key kRing"></span>modré kruhy musia sedieť na kruhoch terča</li>
+      <li><span class="key kZoom">+</span>dvoma prstami alebo tlačidlami vpravo hore fotku priblížiš</li>
     </ul>
     <div class="rBtns"><button id="rReviewUndo" class="ghost">Vrátiť úpravu</button><button id="rReviewCancel" class="ghost">Zrušiť</button></div>
     <button id="rReviewOk" class="primary wide">Zapísať</button>
@@ -286,8 +302,9 @@ details.explain{margin:4px 0 14px}
   <button id="rEnd" class="primary wide">Ukončiť tréning</button>
   <form id="rEndForm" class="gForm" hidden>
     <p id="rEndText" style="margin:0;color:var(--ink)"></p>
-    <label id="rUsedLabel"><span>Odpočítať zo skladu: <span id="rUsedName"></span></span>
+    <label>Vystrelené náboje (ks)
       <input id="rUsed" type="number" inputmode="numeric" min="0" step="1" required></label>
+    <p id="rUsedNote" class="muted" style="margin:0"></p>
     <div class="fBtns"><button type="button" class="ghost" data-cancel>Pokračovať</button><button class="primary">Uložiť tréning</button></div>
     <button type="button" id="rDiscard" class="dangerLink">Zahodiť tréning bez uloženia</button>
   </form>
@@ -394,6 +411,24 @@ details.explain{margin:4px 0 14px}
 .gItem small{grid-column:1;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
 .gItem .acts{grid-column:2;grid-row:1/3;display:flex;gap:6px}
 .gItem .acts button{min-height:44px;padding:0 12px;background:transparent;border:1px solid var(--line);font-size:14px}
+.shotLog{grid-column:1/-1;margin-top:6px;border-top:1px solid var(--line)}
+.shotLog>summary{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;cursor:pointer;list-style:none}
+.shotLog>summary::-webkit-details-marker{display:none}
+.shotLog>summary::after{content:"▾";color:var(--mut);transition:transform .15s}
+.shotLog[open]>summary::after{transform:rotate(180deg)}
+.shotLog>summary b{font-size:17px;font-variant-numeric:tabular-nums;color:var(--ink)}
+.shotLog>summary span{color:var(--mut);font-size:14px;margin-right:auto}
+.slParts{margin:0 0 8px;font-size:14px;color:var(--mut)}
+.slAdd{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:6px;margin-bottom:8px}
+.slAdd input{font:inherit;font-size:16px;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.slAdd button{padding:0 14px;font-weight:700}
+.slHint{margin:0 0 8px;font-size:13px;color:var(--mut)}
+.slList{list-style:none;margin:0 0 6px;padding:0;font-size:14px}
+.slList li{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);min-height:44px}
+.slList li span:first-child{color:var(--mut)}
+.slList li b{font-variant-numeric:tabular-nums}
+.slList li button{min-height:36px;padding:0 6px;width:100%;background:transparent;border:1px solid var(--line);font-size:13px}
+@media (prefers-reduced-motion:reduce){.shotLog>summary::after{transition:none}}
 .gForm{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:10px;margin-top:8px}
 .gForm label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .gForm input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
@@ -412,6 +447,7 @@ details.explain{margin:4px 0 14px}
   <label>Názov zbrane<input name="name" required autocomplete="off" placeholder="napr. CZ P-10 C"></label>
   <label>Kaliber<input name="caliber" list="calibers" required autocomplete="off" placeholder="napr. 9x19"></label>
   <label>Poznámka<input name="note" autocomplete="off" placeholder="nepovinné"></label>
+  <label>Už vystrelené pred appkou (ks)<input name="base" type="number" inputmode="numeric" min="0" step="1" placeholder="nepovinné"></label>
   <div class="fBtns"><button type="button" class="ghost" data-cancel>Zrušiť</button><button class="primary">Uložiť</button></div>
 </form>
 
@@ -437,12 +473,217 @@ details.explain{margin:4px 0 14px}
   <option value="S&amp;B"><option value="Geco"><option value="Magtech"><option value="Fiocchi"><option value="PPU">
   <option value="CCI"><option value="RWS"><option value="Federal"><option value="Winchester"><option value="Hornady">
 </datalist>
+
+<style>
+.backup p{margin:0}
+#bInfo{color:var(--ink)}
+#bStatus{min-height:1.5em;font-size:14px}
+#bStatus.err{color:var(--stop)}
+#bStatus.ok{color:var(--go)}
+</style>
+<h2>Záloha dát</h2>
+<div class="gForm backup">
+  <p class="muted">Všetko je uložené len v tomto telefóne. Zálohu si občas ulož a presuň na Disk alebo do počítača.</p>
+  <p id="bInfo"></p>
+  <p id="bLast" class="muted"></p>
+  <div class="fBtns"><button id="bSave" class="primary">Uložiť zálohu</button><button id="bLoad" class="ghost">Načítať zálohu</button></div>
+  <input id="bFile" type="file" hidden>
+  <p class="muted">Načítanie pridá zo zálohy to, čo v aplikácii chýba. Nič existujúce nezmaže a nič nezdvojí.</p>
+  <p id="bStatus" aria-live="polite"></p>
+</div>
 </div>
 
 </main>
 
 <script>
 {
+// ===== Jazyk: slovenčina / angličtina =====
+// Texty v HTML sa preložia slovníkom STATIC_EN pri štarte, texty v skripte majú obe verzie priamo v kóde: L('sk', 'en').
+// Prepnutie jazyka aplikáciu znova načíta, takže sa všetko vykreslí v novom jazyku.
+const LANG_KEY = 'shotTimer.lang';
+let lang = 'sk';
+try {
+  lang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'sk';     // predvolená je slovenčina
+} catch {}
+const EN = lang === 'en';
+const L = (sk, en) => EN ? en : sk;
+const LOC = EN ? 'en-GB' : 'sk-SK';                 // formát dátumu a času
+// množné číslo: slovenčina má 3 tvary (1 výstrel, 2 výstrely, 5 výstrelov), angličtina 2
+const plSk = (n, one, few, many) => n === 1 ? one : (n >= 2 && n <= 4 ? few : many);
+const P = (n, one, few, many, en1, enN) => EN ? (n === 1 ? en1 : enN) : plSk(n, one, few, many);
+// desatinné číslo: 7,5 po slovensky, 7.5 po anglicky
+const dec1 = v => EN ? v.toFixed(1) : v.toFixed(1).replace('.', ',');
+const dec2 = v => EN ? v.toFixed(2) : v.toFixed(2).replace('.', ',');
+const trim0 = str => str.replace(/[.,]0$/, '');     // "15,0" -> "15"
+
+const STATIC_EN = {
+  'Shot timer': 'Shot timer',
+  'Odpojené': 'Disconnected',
+  'Inštalovať ako aplikáciu': 'Install as app',
+  'Záložky': 'Tabs',
+  'Timer': 'Timer',
+  'Strelnica': 'Range',
+  'Štatistiky': 'Stats',
+  'Zbrane a náboje': 'Guns & ammo',
+  'Tento prehliadač nepodporuje Web Bluetooth. Otvor stránku v Chrome (Android alebo PC) cez https.': 'This browser does not support Web Bluetooth. Open the page in Chrome (Android or PC) over https.',
+  'Pripravený': 'Ready',
+  'Výstrely': 'Shots',
+  'Prvý výstrel': 'First shot',
+  'Celkový čas': 'Total time',
+  'Pripojiť timer': 'Connect timer',
+  'Režim': 'Mode',
+  'Bez limitu': 'No limit',
+  '1 výstrel': '1 shot',
+  '3 výstrely': '3 shots',
+  'Spätný ráz (akcelerometer)': 'Recoil (accelerometer)',
+  'Vypnuté: stačí zvuk (test doma)': 'Off: sound only (home test)',
+  'Čas (s)': 'Time (s)',
+  'Split (s)': 'Split (s)',
+  'Zatiaľ žiadne výstrely.': 'No shots yet.',
+  'História': 'History',
+  'Režim v histórii': 'Mode in history',
+  'Export CSV': 'Export CSV',
+  'Cvičení': 'Drills',
+  'Najlepší prvý výstrel': 'Best first shot',
+  'Priemer prvého výstrelu': 'Average first shot',
+  'Najlepší celkový čas': 'Best total time',
+  'V tomto režime zatiaľ nie je uložené žiadne cvičenie.': 'No drill saved in this mode yet.',
+  'Zmazať celú históriu': 'Delete whole history',
+  'Log komunikácie': 'Communication log',
+  'Nový tréning': 'New session',
+  'Najprv si pridaj zbraň v záložke Zbrane a náboje.': 'First add a gun in the Guns & ammo tab.',
+  'Zbraň': 'Gun',
+  'Náboje': 'Ammo',
+  'Vzdialenosť (m)': 'Distance (m)',
+  'Terč: ISSF pištoľový 25 m (kruhy 1 až 10, priemer 50 cm)': 'Target: ISSF 25 m pistol (rings 1 to 10, 50 cm diameter)',
+  'Začať tréning': 'Start session',
+  'Kolá': 'Rounds',
+  'Terč, ťukni na miesto zásahu': 'Target, tap where the shot hit',
+  'Ťukni na miesto diery. Kým držíš prst, lupa ukáže presné miesto a môžeš ho posunúť. Keď prst potiahneš mimo terča, zásah sa nezapíše. Dvoma prstami terč priblížiš a posunieš.': 'Tap where the hole is. While you hold your finger, the magnifier shows the exact spot and you can move it. Drag off the target to cancel. Use two fingers to zoom and move the target.',
+  'nájdená diera: ťukni na krúžok a odstrániš ho': 'found hole: tap the ring to remove it',
+  'diera, ktorú si pridal ťuknutím na miesto bez krúžku': 'hole you added by tapping a spot without a ring',
+  'modré kruhy musia sedieť na kruhoch terča': 'blue rings must line up with the target rings',
+  'dvoma prstami alebo tlačidlami vpravo hore fotku priblížiš': 'zoom the photo with two fingers or the buttons top right',
+  'Vrátiť úpravu': 'Undo edit',
+  'Zrušiť': 'Cancel',
+  'Zapísať': 'Record',
+  'Nenašlo všetko? Hľadať citlivejšie': 'Missed some? Search more sensitively',
+  'Späť': 'Undo',
+  'Mimo terča': 'Missed target',
+  'Nájsť diery z fotky terča': 'Find holes from a photo of the target',
+  'Odfotiť terč': 'Take photo',
+  'Nahrať fotku': 'Upload photo',
+  'Výstrely v kole': 'Shots in round',
+  'Body v kole': 'Points in round',
+  'Priemer': 'Average',
+  'Skupina': 'Group',
+  'Kolo': 'Round',
+  'Celý tréning': 'Whole session',
+  'Čo tieto čísla znamenajú?': 'What do these numbers mean?',
+  'Zelený krížik na terči je': 'The green cross on the target is the',
+  'stred zásahov': 'group centre',
+  'aktuálneho kola a čiarkovaný kruh je jeho stredný polomer.': 'of the current round, and the dashed circle is its mean radius.',
+  'Stred zásahov:': 'Group centre:',
+  'kam ti zásahy v priemere idú oproti stredu terča. Ak je stále posunutý rovnakým smerom, chyba je v mierení, spúšti, držaní alebo nastavení mieridiel.': 'where your shots land on average compared with the target centre. If it keeps shifting the same way, the cause is aiming, trigger control, grip or sight adjustment.',
+  'Rozptyl (ES):': 'Extreme spread (ES):',
+  'vzdialenosť dvoch najvzdialenejších zásahov, meraná zo stredu diery do stredu diery. Ukazuje, ako konzistentne strieľaš.': 'the distance between the two farthest shots, centre to centre. It shows how consistent you are.',
+  'Stredný polomer:': 'Mean radius:',
+  'priemerná vzdialenosť zásahov od ich stredu. Jeden ulietnutý výstrel ho ovplyvní menej ako ES.': 'the average distance of shots from their centre. One flyer affects it less than ES.',
+  'MOA': 'MOA',
+  '(uhlová minúta) prepočíta veľkosť skupiny na uhol, takže porovnáš tréning na 15 m s tréningom na 20 m. Na 20 m je 1 MOA asi 5,8 mm.': '(minute of angle) turns group size into an angle, so you can compare a 15 m session with a 20 m one. At 20 m, 1 MOA is about 5.8 mm.',
+  'Krúžok': 'Ring',
+  'Ukončiť tréning': 'Finish session',
+  'Odpočítať zo skladu:': 'Deduct from stock:',
+  'Pokračovať': 'Continue',
+  'Uložiť tréning': 'Save session',
+  'Zahodiť tréning bez uloženia': 'Discard session without saving',
+  'Uložené tréningy': 'Saved sessions',
+  'Zatiaľ žiadny uložený tréning.': 'No saved session yet.',
+  'Obdobie': 'Period',
+  'Celé obdobie': 'All time',
+  'Posledných 30 dní': 'Last 30 days',
+  'Posledných 90 dní': 'Last 90 days',
+  'Posledný rok': 'Last year',
+  'Pre tento výber nie je uložený žiadny tréning. Tréningy pribúdajú, keď ich ukončíš v záložke Strelnica.': 'No saved session matches this selection. Sessions appear here once you finish them in the Range tab.',
+  'Tréningy': 'Sessions',
+  'Priemer na výstrel': 'Average per shot',
+  'Stredný polomer': 'Mean radius',
+  'Priemer bodov na výstrel': 'Average points per shot',
+  'Každý bod je jeden tréning, zľava najstarší. Vyššie je lepšie.': 'Each dot is one session, oldest on the left. Higher is better.',
+  'Stredný polomer skupiny (MOA)': 'Group mean radius (MOA)',
+  'Ako tesne sú zásahy pri sebe, prepočítané na uhol. Nižšie je lepšie.': 'How tight the shots are, converted to an angle. Lower is better.',
+  'Kam ti idú zásahy': 'Where your shots go',
+  'Všetky zásahy z vybraných tréningov': 'All shots from the selected sessions',
+  'Podľa zbrane': 'By gun',
+  'Podľa nábojov': 'By ammo',
+  'Všetky tréningy v tabuľke': 'All sessions as a table',
+  'Zbrane': 'Guns',
+  'Zatiaľ nemáš pridanú žiadnu zbraň.': 'You have not added any gun yet.',
+  '+ Pridať zbraň': '+ Add gun',
+  'Názov zbrane': 'Gun name',
+  'napr. CZ P-10 C': 'e.g. CZ P-10 C',
+  'Kaliber': 'Calibre',
+  'napr. 9x19': 'e.g. 9x19',
+  'Poznámka': 'Note',
+  'Už vystrelené pred appkou (ks)': 'Already fired before the app (pcs)',
+  'Vystrelené náboje (ks)': 'Rounds fired (pcs)',
+  'nepovinné': 'optional',
+  'Uložiť': 'Save',
+  'Náboje doma': 'Ammo at home',
+  'Zatiaľ nemáš pridané žiadne náboje.': 'You have not added any ammo yet.',
+  '+ Pridať náboje': '+ Add ammo',
+  'Výrobca': 'Brand',
+  'napr. S&B': 'e.g. S&B',
+  'Typ': 'Type',
+  'napr. FMJ 124gr': 'e.g. FMJ 124gr',
+  'Počet kusov': 'Quantity',
+  'Záloha dát': 'Data backup',
+  'Všetko je uložené len v tomto telefóne. Zálohu si občas ulož a presuň na Disk alebo do počítača.': 'Everything is stored only on this phone. Save a backup now and then and move it to Drive or a computer.',
+  'Uložiť zálohu': 'Save backup',
+  'Načítať zálohu': 'Load backup',
+  'Načítanie pridá zo zálohy to, čo v aplikácii chýba. Nič existujúce nezmaže a nič nezdvojí.': 'Loading adds whatever the app is missing from the backup. It never deletes or duplicates anything.',
+  'Priblížiť': 'Zoom in',
+  'Oddialiť': 'Zoom out',
+  'Celý terč': 'Whole target',
+};
+
+// Preklad textov a atribútov v HTML (raz pri štarte, ak je zvolená angličtina)
+function translateStatic() {
+  document.documentElement.lang = lang;
+  if (!EN) return;
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+    acceptNode: n => n.parentElement.closest('script, style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT,
+  });
+  const todo = [];
+  while (walker.nextNode()) todo.push(walker.currentNode);
+  for (const n of todo) {
+    const t = n.nodeValue.replace(/\s+/g, ' ').trim();
+    if (t && STATIC_EN[t] !== undefined) n.nodeValue = n.nodeValue.replace(/\S[\s\S]*\S|\S/, STATIC_EN[t]);
+  }
+  for (const e of document.querySelectorAll('[placeholder], [aria-label], [title], optgroup[label]')) {
+    for (const a of ['placeholder', 'aria-label', 'title', 'label']) {
+      const v = e.getAttribute(a);
+      if (v && STATIC_EN[v] !== undefined) e.setAttribute(a, STATIC_EN[v]);
+    }
+  }
+}
+translateStatic();
+
+// Prepínač jazyka: v slovenčine ukazuje EN, v angličtine SK
+{
+  const btn = document.getElementById('langBtn');
+  btn.textContent = EN ? 'SK' : 'EN';
+  btn.lang = EN ? 'sk' : 'en';
+  btn.setAttribute('aria-label', EN ? 'Prepnúť do slovenčiny' : 'Switch to English');
+  btn.addEventListener('click', () => {
+    // nové načítanie odpojí Bluetooth timer, preto sa radšej opýtame
+    if (document.getElementById('conn').classList.contains('on')
+      && !confirm(L('Prepnutie jazyka odpojí timer. Pokračovať?', 'Switching language disconnects the timer. Continue?'))) return;
+    try { localStorage.setItem(LANG_KEY, EN ? 'sk' : 'en'); } catch {}
+    location.reload();
+  });
+}
+
 // ===== UUID musia sedieť s M5 (shot_timer.ino) =====
 const SERVICE_UUID = '964b9c20-ceee-417e-8776-b3af195d450d';
 const CMD_UUID     = '71c3f70e-32e7-4279-83c9-78e0732dbca3';  // telefón -> M5
@@ -451,7 +692,7 @@ const EVT_UUID     = 'd1b6e690-9c1d-4b72-b91e-efbcf7163b70';  // M5 -> telefón
 const $ = id => document.getElementById(id);
 const enc = new TextEncoder();
 const dec = new TextDecoder();
-const STATE_TEXT = { IDLE: 'Pripravený', WAIT: 'Priprav sa…', RUN: 'Meranie', DONE: 'Hotovo' };
+const STATE_TEXT = { IDLE: L('Pripravený', 'Ready'), WAIT: L('Priprav sa…', 'Get ready…'), RUN: L('Meranie', 'Timing'), DONE: L('Hotovo', 'Done') };
 
 let device = null;        // vybrané BLE zariadenie (zostane aj po odpojení, kvôli rýchlemu pripojeniu)
 let cmdChar = null;       // charakteristika na príkazy, null = nie sme pripojení
@@ -465,7 +706,7 @@ let pendingSave = false;  // cvičenie začalo, po STATE DONE ho uložíme
 
 // ---------- História (localStorage) ----------
 const STORE_KEY = 'shotTimer.sessions.v1';
-const MODE_NAME = { 0: 'bez limitu', 1: '1 výstrel', 3: '3 výstrely' };
+const MODE_NAME = { 0: L('bez limitu', 'no limit'), 1: L('1 výstrel', '1 shot'), 3: L('3 výstrely', '3 shots') };
 let sessions = loadHistory();     // najnovšie cvičenie je na začiatku poľa
 let persistAsked = false;
 
@@ -476,7 +717,7 @@ function loadHistory() {
 
 function saveHistory() {
   try { localStorage.setItem(STORE_KEY, JSON.stringify(sessions)); }
-  catch (err) { log('Ukladanie zlyhalo: ' + err.message); }
+  catch (err) { log(L('Ukladanie zlyhalo: ', 'Saving failed: ') + err.message); }
 }
 
 function saveSession() {
@@ -492,7 +733,7 @@ function saveSession() {
   requestPersist();
   $('hFilter').value = String(mode);                 // ukáž režim, ktorý sa práve strieľal
   renderHistory();
-  log('Cvičenie uložené do histórie');
+  log(L('Cvičenie uložené do histórie', 'Drill saved to history'));
 }
 
 // Požiadame Chrome, aby úložisko nemazal ani pri nedostatku miesta
@@ -500,7 +741,7 @@ async function requestPersist() {
   if (persistAsked || !navigator.storage || !navigator.storage.persist) return;
   persistAsked = true;
   const ok = await navigator.storage.persist();
-  log(ok ? 'Trvalé úložisko povolené' : 'Trvalé úložisko nepovolené');
+  log(ok ? L('Trvalé úložisko povolené', 'Persistent storage granted') : L('Trvalé úložisko nepovolené', 'Persistent storage not granted'));
 }
 
 // Malý pomocník na tvorbu HTML prvkov (text vždy cez textContent)
@@ -517,17 +758,17 @@ function shotTable(list) {
     el('td', { textContent: s.split !== null ? s.split.toFixed(2) : '-' }),
   ]));
   return el('table', {}, [
-    el('thead', {}, [el('tr', {}, [el('th', { textContent: '#' }), el('th', { textContent: 'Čas (s)' }), el('th', { textContent: 'Split (s)' })])]),
+    el('thead', {}, [el('tr', {}, [el('th', { textContent: '#' }), el('th', { textContent: L('Čas (s)', 'Time (s)') }), el('th', { textContent: 'Split (s)' })])]),
     el('tbody', {}, rows),
   ]);
 }
 
 function historyItem(h) {
   const last = h.shots[h.shots.length - 1];
-  const date = new Date(h.ts).toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const del = el('button', { className: 'del', textContent: 'Zmazať cvičenie' });
+  const date = new Date(h.ts).toLocaleString(LOC, { day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const del = el('button', { className: 'del', textContent: L('Zmazať cvičenie', 'Delete drill') });
   del.addEventListener('click', () => {
-    if (!confirm('Zmazať toto cvičenie?')) return;
+    if (!confirm(L('Zmazať toto cvičenie?', 'Delete this drill?'))) return;
     sessions = sessions.filter(x => x.ts !== h.ts);
     saveHistory();
     renderHistory();
@@ -536,10 +777,10 @@ function historyItem(h) {
     el('summary', {}, [
       el('span', { className: 'hDate', textContent: date }),
       el('span', { textContent: h.shots.length + '×' }),
-      el('span', { textContent: 'prvý ' + h.shots[0].t.toFixed(2) }),
+      el('span', { textContent: L('prvý ', 'first ') + h.shots[0].t.toFixed(2) }),
       el('b', { textContent: last.t.toFixed(2) }),
     ]),
-    el('p', { className: 'muted hDet', textContent: h.acc === undefined ? '' : 'Detekcia: ' + (h.acc ? 'zvuk + spätný ráz' : 'len zvuk') }),
+    el('p', { className: 'muted hDet', textContent: h.acc === undefined ? '' : L('Detekcia: ', 'Detection: ') + (h.acc ? L('zvuk + spätný ráz', 'sound + recoil') : L('len zvuk', 'sound only')) }),
     shotTable(h.shots),
     del,
   ]);
@@ -565,17 +806,18 @@ function renderHistory() {
 // CSV pre slovenský Excel: oddeľovač ";" a desatinná čiarka
 function exportCsv() {
   if (!sessions.length) return;
-  const num = v => v === null ? '' : v.toFixed(2).replace('.', ',');
-  const rows = [['Dátum', 'Čas', 'Režim', 'Detekcia', 'Výstrel', 'Čas od pípnutia (s)', 'Split (s)']];
+  const num = v => v === null ? '' : dec2(v);
+  const rows = [L(['Dátum', 'Čas', 'Režim', 'Detekcia', 'Výstrel', 'Čas od pípnutia (s)', 'Split (s)'],
+    ['Date', 'Time', 'Mode', 'Detection', 'Shot', 'Time from beep (s)', 'Split (s)'])];
   for (const h of [...sessions].reverse()) {          // od najstaršieho
     const d = new Date(h.ts);
-    const det = h.acc === undefined ? '' : (h.acc ? 'zvuk + ráz' : 'len zvuk');   // staré záznamy to nemajú
+    const det = h.acc === undefined ? '' : (h.acc ? L('zvuk + ráz', 'sound + recoil') : L('len zvuk', 'sound only'));   // staré záznamy to nemajú
     h.shots.forEach((s, i) => rows.push([
-      d.toLocaleDateString('sk-SK'), d.toLocaleTimeString('sk-SK'),
+      d.toLocaleDateString(LOC), d.toLocaleTimeString(LOC),
       MODE_NAME[h.mode] || h.mode, det, i + 1, num(s.t), num(s.split),
     ]));
   }
-  const csv = '﻿' + rows.map(r => r.join(';')).join('\r\n');   // BOM, aby Excel zobrazil diakritiku
+  const csv = '﻿' + rows.map(r => r.join(EN ? ',' : ';')).join('\r\n');   // BOM, aby Excel zobrazil diakritiku
   const now = new Date();
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const a = el('a', {
@@ -588,7 +830,7 @@ function exportCsv() {
 
 // ---------- Log ----------
 function log(text) {
-  const time = new Date().toLocaleTimeString('sk-SK');
+  const time = new Date().toLocaleTimeString(LOC);
   const pre = $('log');
   pre.textContent = `${time}  ${text}\n` + pre.textContent.split('\n').slice(0, 100).join('\n');
 }
@@ -601,7 +843,7 @@ async function connect() {
       device = await navigator.bluetooth.requestDevice({ filters: [{ services: [SERVICE_UUID] }] });
       device.addEventListener('gattserverdisconnected', onDisconnected);
     }
-    setConn('Pripájam…', false);
+    setConn(L('Pripájam…', 'Connecting…'), false);
     const server  = await device.gatt.connect();
     const service = await server.getPrimaryService(SERVICE_UUID);
     cmdChar = await service.getCharacteristic(CMD_UUID);
@@ -613,21 +855,21 @@ async function connect() {
     // (presne to chýbalo pri prvom STATUS v nRF Connect)
     await evtChar.startNotifications();
 
-    setConn('Pripojené', true);
-    log('Pripojené k ' + (device.name || 'timeru'));
+    setConn(L('Pripojené', 'Connected'), true);
+    log(L('Pripojené k ', 'Connected to ') + (device.name || 'timer'));
     send('STATUS');
   } catch (err) {
-    log('Chyba: ' + err.message);
+    log(L('Chyba: ', 'Error: ') + err.message);
     cmdChar = null;
-    setConn('Odpojené', false);
+    setConn(L('Odpojené', 'Disconnected'), false);
   }
 }
 
 function onDisconnected() {
   cmdChar = null;
   pendingSave = false;      // časť výstrelov mohla prísť počas odpojenia, také cvičenie neukladáme
-  setConn('Odpojené', false);
-  log('Timer sa odpojil');
+  setConn(L('Odpojené', 'Disconnected'), false);
+  log(L('Timer sa odpojil', 'Timer disconnected'));
 }
 
 // GATT zvládne len jednu operáciu naraz, preto zápisy radíme za seba
@@ -637,7 +879,7 @@ function send(text) {
   log('→ ' + text);
   writeQueue = writeQueue
     .then(() => c.writeValueWithResponse(enc.encode(text)))
-    .catch(err => log('Chyba zápisu: ' + err.message));
+    .catch(err => log(L('Chyba zápisu: ', 'Write error: ') + err.message));
 }
 
 // Správy z M5: "STATE RUN", "MODE 3", "BAT 87", "SHOT 2 1.45 0.25", "MAX 65503 4.2"
@@ -647,11 +889,11 @@ function onMessage(msg) {
   if (type === 'STATE')     setState(a[0]);
   else if (type === 'MODE') setMode(Number(a[0]));
   else if (type === 'ACC')  setAcc(a[0] === '1');
-  else if (type === 'BAT')  $('bat').textContent = `Batéria ${Number(a[0])} %`;
+  else if (type === 'BAT')  $('bat').textContent = `${L('Batéria', 'Battery')} ${Number(a[0])} %`;
   else if (type === 'SHOT') addShot(Number(a[0]), Number(a[1]), Number(a[2]));
   else if (type === 'MAX') {
     lastMax = { mic: Number(a[0]), g: Number(a[1]) };
-    $('max').textContent = `Max. hlasitosť ${lastMax.mic}, max. ráz ${lastMax.g} g`;
+    $('max').textContent = L(`Max. hlasitosť ${lastMax.mic}, max. ráz ${lastMax.g} g`, `Max. loudness ${lastMax.mic}, max. recoil ${lastMax.g} g`);
   }
 }
 
@@ -691,8 +933,8 @@ function setAcc(on) {
   acc = on;
   $('accToggle').checked = on;
   $('accHint').textContent = on
-    ? 'Zapnuté: zvuk + ráz na zápästí (strelnica)'
-    : 'Vypnuté: stačí zvuk (test doma)';
+    ? L('Zapnuté: zvuk + ráz na zápästí (strelnica)', 'On: sound + recoil on the wrist (range)')
+    : L('Vypnuté: stačí zvuk (test doma)', 'Off: sound only (home test)');
 }
 
 function addShot(n, t, split) {
@@ -704,7 +946,7 @@ function renderShots() {
   const last = shots[shots.length - 1];
   $('bigTime').textContent = last ? last.t.toFixed(2) : '0.00';
   $('sub').textContent = last
-    ? `výstrel ${last.n}` + (last.split !== null ? `  ·  split ${last.split.toFixed(2)}` : '')
+    ? `${L('výstrel', 'shot')} ${last.n}` + (last.split !== null ? `  ·  split ${last.split.toFixed(2)}` : '')
     : '';
   $('stCount').textContent = shots.length;
   $('stFirst').textContent = shots.length ? shots[0].t.toFixed(2) : '-';
@@ -727,9 +969,9 @@ function updateButtons() {
   const connected = cmdChar !== null;
   const busy = state === 'WAIT' || state === 'RUN';
   const btn = $('mainBtn');
-  if (!connected)  { btn.textContent = device ? 'Pripojiť znova' : 'Pripojiť timer'; btn.className = ''; }
+  if (!connected)  { btn.textContent = device ? L('Pripojiť znova', 'Reconnect') : L('Pripojiť timer', 'Connect timer'); btn.className = ''; }
   else if (busy)   { btn.textContent = 'STOP';  btn.className = 'stop'; }
-  else             { btn.textContent = 'ŠTART'; btn.className = 'start'; }
+  else             { btn.textContent = L('ŠTART', 'START'); btn.className = 'start'; }
 
   for (const b of document.querySelectorAll('#modes button')) {
     b.disabled = !connected || busy;
@@ -758,7 +1000,7 @@ $('accToggle').addEventListener('change', e => {
 $('hFilter').addEventListener('change', renderHistory);
 $('csvBtn').addEventListener('click', exportCsv);
 $('clearBtn').addEventListener('click', () => {
-  if (!confirm('Naozaj zmazať celú históriu? Vráti sa to len zo zálohy CSV.')) return;
+  if (!confirm(L('Naozaj zmazať celú históriu? Vráti sa to len zo zálohy CSV.', 'Really delete the whole history? It can only be recovered from a CSV backup.'))) return;
   sessions = [];
   saveHistory();
   renderHistory();
@@ -779,7 +1021,7 @@ function loadGear() {
 
 function saveGear() {
   try { localStorage.setItem(GEAR_KEY, JSON.stringify(gear)); requestPersist(); }
-  catch (err) { log('Ukladanie výbavy zlyhalo: ' + err.message); }
+  catch (err) { log(L('Ukladanie výbavy zlyhalo: ', 'Saving gear failed: ') + err.message); }
 }
 
 // Každá položka dostane jedinečné id, aby sa na ňu dali neskôr odkazovať záznamy zo strelnice
@@ -797,18 +1039,18 @@ const GEAR = {
   ammo: {
     list: 'ammoList', empty: 'ammoEmpty', add: 'ammoAdd', form: 'ammoForm',
     title: a => a.brand + (a.type ? ' ' + a.type : ''),
-    sub: a => `${a.caliber}  ·  ${a.qty} ks`,
+    sub: a => `${a.caliber}  ·  ${a.qty} ${L('ks', 'pcs')}`,
     sort: (a, b) => a.caliber.localeCompare(b.caliber, 'sk') || a.brand.localeCompare(b.brand, 'sk'),
   },
 };
 
 function gearItem(kind, item) {
   const cfg = GEAR[kind];
-  const edit = el('button', { textContent: 'Upraviť' });
+  const edit = el('button', { textContent: L('Upraviť', 'Edit') });
   edit.addEventListener('click', () => openForm(kind, item));
-  const del = el('button', { textContent: 'Zmazať' });
+  const del = el('button', { textContent: L('Zmazať', 'Delete') });
   del.addEventListener('click', () => {
-    if (!confirm(`Zmazať „${cfg.title(item)}“?`)) return;
+    if (!confirm(L(`Zmazať „${cfg.title(item)}“?`, `Delete "${cfg.title(item)}"?`))) return;
     gear[kind] = gear[kind].filter(x => x.id !== item.id);
     saveGear();
     renderGear();
@@ -817,7 +1059,91 @@ function gearItem(kind, item) {
     el('b', { textContent: cfg.title(item) }),
     el('div', { className: 'acts' }, [edit, del]),
     el('small', { textContent: cfg.sub(item) }),
+    ...(kind === 'guns' ? [shotLog(item)] : []),
   ]);
+}
+
+// ---- Počítadlo výstrelov zbrane ----
+// Spolu = počiatočný stav (pred appkou) + uložené tréningy s touto zbraňou + ručne pripísané záznamy.
+// Počíta sa vždy nanovo, takže zmazanie tréningu alebo záznamu súčet hneď opraví.
+const openLogs = new Set();     // ktorým zbraniam je počítadlo rozbalené (aby sa po úprave nezavrelo)
+const fmtInt = n => n.toLocaleString(LOC);
+// koľko nábojov sa v tréningu vystrelilo: zadané pri ukončení, inak odpočítané zo skladu, inak počet zásahov
+const sessionFired = s => Number.isFinite(s.fired) ? s.fired : (s.used || sessionStats(s).n);
+
+function gunShots(g) {
+  const sess = rangeSessions.filter(s => s.gunId === g.id);
+  const base = g.base || 0;
+  const fromSess = sess.reduce((a, s) => a + sessionFired(s), 0);
+  const manual = (g.log || []).reduce((a, e) => a + e.n, 0);
+  return { base, fromSess, manual, total: base + fromSess + manual, sess };
+}
+
+function shotLog(g) {
+  const c = gunShots(g);
+  const det = el('details', { className: 'shotLog', open: openLogs.has(g.id) });
+  det.addEventListener('toggle', () => { if (det.open) openLogs.add(g.id); else openLogs.delete(g.id); });
+
+  const parts = [];
+  if (c.base) parts.push(`${L('pred appkou', 'before the app')} ${fmtInt(c.base)}`);
+  parts.push(`${L('z tréningov', 'from sessions')} ${fmtInt(c.fromSess)}`);
+  if (c.manual || (g.log || []).length) parts.push(`${L('ručne pripísané', 'added manually')} ${fmtInt(c.manual)}`);
+
+  // pripísať výstrely ručne (napr. súťaž alebo strelnica bez appky); záporné číslo = oprava
+  const num = el('input', { type: 'number', inputMode: 'numeric', step: 1, placeholder: '50' });
+  num.setAttribute('aria-label', L('Počet výstrelov', 'Number of shots'));
+  const note = el('input', { placeholder: L('poznámka', 'note'), autocomplete: 'off' });
+  note.setAttribute('aria-label', L('Poznámka', 'Note'));
+  const add = el('button', { className: 'primary', textContent: L('Pripísať', 'Add') });
+  const form = el('form', { className: 'slAdd' }, [num, note, add]);
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const n = parseInt(num.value, 10);
+    if (!n) { num.focus(); return; }
+    g.log = g.log || [];
+    g.log.push({ id: newId(), ts: Date.now(), n, note: note.value.trim() });
+    saveGear();
+    renderGear();
+  });
+
+  // záznamy: tréningy aj ručné zápisy, najnovšie hore
+  const dfmt = ts => new Date(ts).toLocaleDateString(LOC, { day: 'numeric', month: 'numeric', year: 'numeric' });
+  const rows = [
+    ...c.sess.map(s => ({ ts: s.ts, text: `${L('tréning', 'session')} · ${trim0(fmt1(s.dist))} m`, n: sessionFired(s) })),
+    ...(g.log || []).map(e => ({ ts: e.ts, text: L('ručne', 'manual') + (e.note ? ' · ' + e.note : ''), n: e.n, entry: e })),
+  ].sort((a, b) => b.ts - a.ts);
+  const SHOW = 15;
+  const items = rows.slice(0, SHOW).map(r => {
+    const del = r.entry ? el('button', { textContent: L('Zmazať', 'Delete') }) : el('span');
+    if (r.entry) {
+      del.setAttribute('aria-label', L(`Zmazať záznam ${r.n}`, `Delete entry ${r.n}`));
+      del.addEventListener('click', () => {
+        if (!confirm(L(`Zmazať ručný záznam ${r.n > 0 ? '+' : ''}${r.n}?`, `Delete manual entry ${r.n > 0 ? '+' : ''}${r.n}?`))) return;
+        g.log = g.log.filter(x => x !== r.entry);
+        saveGear();
+        renderGear();
+      });
+    }
+    return el('li', {}, [
+      el('span', { textContent: `${dfmt(r.ts)} · ${r.text}` }),
+      el('b', { textContent: (r.entry && r.n > 0 ? '+' : '') + fmtInt(r.n) }),
+      del,
+    ]);
+  });
+
+  det.append(
+    el('summary', {}, [
+      el('span', { textContent: L('Vystrelené spolu', 'Rounds fired') }),
+      el('b', { textContent: fmtInt(c.total) }),
+    ]),
+    el('p', { className: 'slParts', textContent: parts.join(' · ') }),
+    form,
+    el('p', { className: 'slHint', textContent: L('Tréningy sa pripočítajú samy. Ručne pripíš výstrely mimo appky, chybu oprav záporným číslom.',
+      'Sessions are counted automatically. Add shots fired outside the app manually, fix a mistake with a negative number.') }),
+    ...(rows.length ? [el('ul', { className: 'slList' }, items)] : []),
+    ...(rows.length > SHOW ? [el('p', { className: 'slHint', textContent: L(`a ďalších ${rows.length - SHOW} starších záznamov`, `and ${rows.length - SHOW} older entries`) })] : []),
+  );
+  return det;
 }
 
 function renderGear() {
@@ -858,6 +1184,7 @@ for (const kind of ['guns', 'ammo']) {
     const data = Object.fromEntries(new FormData(f));    // { name: '...', caliber: '...', ... }
     for (const k in data) data[k] = data[k].trim();
     if (kind === 'ammo') data.qty = Math.max(0, parseInt(data.qty, 10) || 0);
+    if (kind === 'guns') data.base = Math.max(0, parseInt(data.base, 10) || 0);
 
     if (editing[kind]) {
       Object.assign(gear[kind].find(x => x.id === editing[kind]), data);
@@ -1280,7 +1607,7 @@ function saveJson(key, value) {
   try {
     if (value === null) localStorage.removeItem(key);
     else localStorage.setItem(key, JSON.stringify(value));
-  } catch (err) { log('Ukladanie zlyhalo: ' + err.message); }
+  } catch (err) { log(L('Ukladanie zlyhalo: ', 'Saving failed: ') + err.message); }
 }
 
 let rangeSessions = loadJson(RANGE_KEY, []);   // najnovší tréning je na začiatku
@@ -1301,9 +1628,7 @@ function svgEl(tag, attrs = {}, children = []) {
   return e;
 }
 
-const fmt1 = v => v === null ? '-' : v.toFixed(1).replace('.', ',');
-// slovenské tvary: 1 kolo, 2 kolá, 5 kôl
-const pl = (n, one, few, many) => n === 1 ? one : (n >= 2 && n <= 4 ? few : many);
+const fmt1 = v => v === null ? '-' : dec1(v);
 
 // Priemer diery podľa kalibru: "9x19" -> 9 mm, ".22 LR" -> 5,6 mm, "45 ACP" -> 11,4 mm
 function bulletMm(caliber) {
@@ -1356,9 +1681,9 @@ const moa = (mm, dist) => Math.atan(mm / (dist * 1000)) * 180 / Math.PI * 60;
 function dirText(g) {
   const parts = [];
   // \u00a0 = nedeliteľná medzera, aby sa "dole 2,0" nerozdelilo na dva riadky
-  if (Math.abs(g.mx) >= 5) parts.push((g.mx > 0 ? 'vpravo' : 'vľavo') + '\u00a0' + cm(Math.abs(g.mx)));
-  if (Math.abs(g.my) >= 5) parts.push((g.my > 0 ? 'dole' : 'hore') + '\u00a0' + cm(Math.abs(g.my)));
-  return parts.length ? parts.join(', ') : 'v strede';
+  if (Math.abs(g.mx) >= 5) parts.push((g.mx > 0 ? L('vpravo', 'right') : L('vľavo', 'left')) + '\u00a0' + cm(Math.abs(g.mx)));
+  if (Math.abs(g.my) >= 5) parts.push((g.my > 0 ? L('dole', 'low') : L('hore', 'high')) + '\u00a0' + cm(Math.abs(g.my)));
+  return parts.length ? parts.join(', ') : L('v strede', 'centred');
 }
 
 function groupCell(g, kind, dist) {
@@ -1369,7 +1694,7 @@ function groupCell(g, kind, dist) {
 }
 
 function groupRows(round, all, dist) {
-  return [['mpi', 'Stred zásahov'], ['es', 'Rozptyl (ES)'], ['mr', 'Stredný polomer']].map(([k, label]) =>
+  return [['mpi', L('Stred zásahov', 'Group centre')], ['es', L('Rozptyl (ES)', 'Spread (ES)')], ['mr', L('Stredný polomer', 'Mean radius')]].map(([k, label]) =>
     el('tr', {}, [el('td', { textContent: label }), groupCell(round, k, dist), groupCell(all, k, dist)]));
 }
 
@@ -1417,13 +1742,13 @@ const calKey = c => String(c || '').toLowerCase().replace(/[\s.,]/g, '').replace
 function renderAmmoSelect(prefer) {
   const gun = gear.guns.find(g => g.id === $('rGun').value);
   const sel = $('rAmmo');
-  const opt = a => el('option', { value: a.id, textContent: `${GEAR.ammo.title(a)} (${a.qty} ks)` });
+  const opt = a => el('option', { value: a.id, textContent: `${GEAR.ammo.title(a)} (${a.qty} ${L('ks', 'pcs')})` });
   const ammo = [...gear.ammo].sort(GEAR.ammo.sort);
   const match = ammo.filter(a => gun && calKey(a.caliber) === calKey(gun.caliber));
   const other = ammo.filter(a => !match.includes(a));
   const kids = match.map(opt);
-  if (other.length) kids.push(el('optgroup', { label: 'Iný kaliber' }, other.map(opt)));
-  kids.push(el('option', { value: '', textContent: 'Neodpočítavať zo skladu' }));
+  if (other.length) kids.push(el('optgroup', { label: L('Iný kaliber', 'Other calibre') }, other.map(opt)));
+  kids.push(el('option', { value: '', textContent: L('Neodpočítavať zo skladu', 'Do not deduct from stock') }));
   sel.replaceChildren(...kids);
   const ok = prefer !== undefined && [...sel.options].some(o => o.value === prefer);
   sel.value = ok ? prefer : (match[0]?.id ?? '');
@@ -1457,6 +1782,7 @@ $('rForm').addEventListener('submit', e => {
     dist, rounds: [{ hits: [] }],
   };
   curRound = 0;
+  setView(1, 0, 0);
   saveJson(LAST_KEY, { gunId: gun.id, ammoId: ammo ? ammo.id : '', dist });
   saveActive();
   renderRange();
@@ -1469,16 +1795,16 @@ function renderActive() {
   const round = a.rounds[curRound];
   closeEnd();
   $('rTitle').textContent = a.gunName;
-  $('rSub').textContent = [a.ammoName || 'náboje bez evidencie', fmt1(a.dist).replace(',0', '') + ' m',
-    'diera ' + fmt1(a.bullet).replace(',0', '') + ' mm'].join(' · ');
+  $('rSub').textContent = [a.ammoName || L('náboje bez evidencie', 'untracked ammo'), trim0(fmt1(a.dist)) + ' m',
+    L('diera ', 'hole ') + trim0(fmt1(a.bullet)) + ' mm'].join(' · ');
 
   const chips = a.rounds.map((r, i) => {
-    const b = el('button', { textContent: `${i + 1}. kolo` });
+    const b = el('button', { textContent: L(`${i + 1}. kolo`, `Round ${i + 1}`) });
     b.setAttribute('aria-pressed', i === curRound);
     b.addEventListener('click', () => { curRound = i; renderActive(); });
     return b;
   });
-  const add = el('button', { textContent: '+ Nové kolo' });
+  const add = el('button', { textContent: L('+ Nové kolo', '+ New round') });
   add.disabled = a.rounds[a.rounds.length - 1].hits.length === 0;   // prázdne kolo nemá zmysel pridávať
   add.addEventListener('click', () => {
     a.rounds.push({ hits: [] });
@@ -1511,8 +1837,8 @@ function renderActive() {
   $('rAvg').textContent = fmt1(rs.avg);
   const ss = sessionStats(a);
   const nr = a.rounds.filter(r => r.hits.length).length;
-  $('rTotal').textContent = ss.n ? `Celý tréning: ${nr} ${pl(nr, 'kolo', 'kolá', 'kôl')} · ${ss.n} ${pl(ss.n, 'výstrel', 'výstrely', 'výstrelov')} · `
-    + `${ss.pts} ${pl(ss.pts, 'bod', 'body', 'bodov')} · priemer ${fmt1(ss.avg)}` : '';
+  $('rTotal').textContent = ss.n ? `${L('Celý tréning', 'Whole session')}: ${nr} ${P(nr, 'kolo', 'kolá', 'kôl', 'round', 'rounds')} · ${ss.n} ${P(ss.n, 'výstrel', 'výstrely', 'výstrelov', 'shot', 'shots')} · `
+    + `${ss.pts} ${P(ss.pts, 'bod', 'body', 'bodov', 'point', 'points')} · ${L('priemer', 'average')} ${fmt1(ss.avg)}` : '';
 
   const gr = groupStats(round.hits);
   $('gRows').replaceChildren(...groupRows(gr, groupStats(a.rounds.flatMap(r => r.hits)), a.dist));
@@ -1520,12 +1846,12 @@ function renderActive() {
 
   $('rRows').replaceChildren(...round.hits.map((h, i) => {
     const s = scoreHit(h, a.bullet);
-    const del = el('button', { textContent: 'Zmazať' });
-    del.setAttribute('aria-label', `Zmazať zásah ${i + 1}`);
+    const del = el('button', { textContent: L('Zmazať', 'Delete') });
+    del.setAttribute('aria-label', L(`Zmazať zásah ${i + 1}`, `Delete shot ${i + 1}`));
     del.addEventListener('click', () => { round.hits.splice(i, 1); saveActive(); renderActive(); });
     return el('tr', {}, [
       el('td', { textContent: i + 1 }),
-      el('td', { textContent: h.miss ? 'mimo terča' : (s.pts ? s.pts + (s.x ? ' (X)' : '') : '0 (mimo kruhov)') }),
+      el('td', { textContent: h.miss ? L('mimo terča', 'missed target') : (s.pts ? s.pts + (s.x ? ' (X)' : '') : L('0 (mimo kruhov)', '0 (outside rings)')) }),
       el('td', {}, [del]),
     ]);
   }));
@@ -1546,32 +1872,67 @@ $('rUndo').addEventListener('click', () => {
 });
 $('rMiss').addEventListener('click', () => addHit({ miss: true }));
 
-// ---- Ťukanie na terč s lupou ----
+// ---- Ťukanie na terč s lupou a zoom ----
+// Jeden prst: ťuknutie / posun s lupou zapíše zásah. Dva prsty: priblíženie a posun terča (nikdy nič nezapíšu).
 const tgt = $('tgt');
+const ZMAX = 6;
+let view = { z: 1, cx: 0, cy: 0 };                    // priblíženie a stred výrezu v mm
 
-function toTarget(e) {
+function toTargetXY(clientX, clientY) {
   // obrazovkové súradnice -> milimetre na terči
-  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(tgt.getScreenCTM().inverse());
+  const p = new DOMPoint(clientX, clientY).matrixTransform(tgt.getScreenCTM().inverse());
   return { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 };
 }
+const toTarget = e => toTargetXY(e.clientX, e.clientY);
 const onTarget = p => Math.abs(p.x) <= HALF && Math.abs(p.y) <= HALF;
 
+function setView(z, cx, cy) {
+  z = Math.min(ZMAX, Math.max(1, z));
+  const h = HALF / z;
+  cx = Math.max(-HALF + h, Math.min(HALF - h, cx));     // výrez nesmie vyjsť mimo terča
+  cy = Math.max(-HALF + h, Math.min(HALF - h, cy));
+  view = { z, cx, cy };
+  tgt.setAttribute('viewBox', `${cx - h} ${cy - h} ${2 * h} ${2 * h}`);
+  $('zFit').hidden = z <= 1.001;
+  $('zOut').disabled = z <= 1.001;
+  $('zIn').disabled = z >= ZMAX - 0.001;
+}
+
+// priblíž o factor tak, aby bod p (mm) ostal na obrazovke na rovnakom mieste
+function zoomAt(factor, p) {
+  const h = HALF / view.z, z2 = Math.min(ZMAX, Math.max(1, view.z * factor)), h2 = HALF / z2;
+  const fx = (p.x - (view.cx - h)) / (2 * h), fy = (p.y - (view.cy - h)) / (2 * h);
+  setView(z2, p.x - fx * 2 * h2 + h2, p.y - fy * 2 * h2 + h2);
+}
+
+$('zIn').addEventListener('click', () => zoomAt(1.6, { x: view.cx, y: view.cy }));
+$('zOut').addEventListener('click', () => zoomAt(1 / 1.6, { x: view.cx, y: view.cy }));
+$('zFit').addEventListener('click', () => setView(1, 0, 0));
+tgt.addEventListener('wheel', e => {                   // koliesko myši na počítači
+  e.preventDefault();
+  zoomAt(e.deltaY < 0 ? 1.25 : 0.8, toTarget(e));
+}, { passive: false });
+
 function movePlacing(e) {
-  placing = toTarget(e);
+  const p = toTarget(e), r = tgt.getBoundingClientRect();
+  // zásah platí, len kým je prst nad viditeľnou časťou terča
+  p.ok = onTarget(p) && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+  placing = p;
   const loupe = $('loupe');
-  loupe.hidden = !onTarget(placing);
+  loupe.hidden = !p.ok;
   if (loupe.hidden) return;
   const size = loupe.offsetWidth;
   let top = e.clientY - size - 50;                     // lupa nad prstom
   if (top < 8) top = e.clientY + 50;                   // pri hornom okraji pod prstom
   loupe.style.left = Math.max(8, Math.min(innerWidth - size - 8, e.clientX - size / 2)) + 'px';
   loupe.style.top = top + 'px';
-  const half = LOUPE_MM / 2, r = active.bullet / 2, { x, y } = placing;
-  $('loupeSvg').setAttribute('viewBox', `${x - half} ${y - half} ${LOUPE_MM} ${LOUPE_MM}`);
+  // lupa zväčšuje vždy rovnako voči obrazovke, aj keď je terč priblížený
+  const lm = Math.max(6, LOUPE_MM / view.z), half = lm / 2, r0 = active.bullet / 2, { x, y } = p;
+  $('loupeSvg').setAttribute('viewBox', `${x - half} ${y - half} ${lm} ${lm}`);
   const stroke = { stroke: '#2a6ad1', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' };
   $('loupeMark').replaceChildren(
-    svgEl('circle', { cx: x, cy: y, r, fill: 'rgba(242,140,27,.55)', ...stroke }),
-    svgEl('path', { d: `M${x - half} ${y}H${x - r - 2}M${x + r + 2} ${y}H${x + half}M${x} ${y - half}V${y - r - 2}M${x} ${y + r + 2}V${y + half}`, ...stroke }),
+    svgEl('circle', { cx: x, cy: y, r: r0, fill: 'rgba(242,140,27,.55)', ...stroke }),
+    svgEl('path', { d: `M${x - half} ${y}H${x - r0 - 2}M${x + r0 + 2} ${y}H${x + half}M${x} ${y - half}V${y - r0 - 2}M${x} ${y + r0 + 2}V${y + half}`, ...stroke }),
   );
 }
 
@@ -1580,21 +1941,52 @@ function stopPlacing() {
   $('loupe').hidden = true;
 }
 
+const pointers = new Map();     // prsty na terči: id -> { x, y } na obrazovke
+let pinch = null;               // { d0, z0, m } pri gestách dvoma prstami
+let gestured = false;           // po gestách sa nič nezapíše, kým sa nezdvihnú všetky prsty
+
+function startPinch() {
+  const [a, b] = [...pointers.values()];
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  pinch = { d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z0: view.z, m: toTargetXY(mid.x, mid.y) };
+}
+
+function movePinch() {
+  const [a, b] = [...pointers.values()];
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, d = Math.hypot(a.x - b.x, a.y - b.y);
+  const z = Math.min(ZMAX, Math.max(1, pinch.z0 * d / pinch.d0)), h = HALF / z, r = tgt.getBoundingClientRect();
+  // bod terča, ktorý bol pod prstami, ostane pod prstami (tak sa dá terč aj posúvať)
+  const fx = (mid.x - r.left) / r.width, fy = (mid.y - r.top) / r.height;
+  setView(z, pinch.m.x - fx * 2 * h + h, pinch.m.y - fy * 2 * h + h);
+}
+
 tgt.addEventListener('pointerdown', e => {
-  if (!active || e.button !== 0) return;
+  if (!active || (e.pointerType === 'mouse' && e.button !== 0)) return;
   e.preventDefault();
   tgt.setPointerCapture(e.pointerId);
-  movePlacing(e);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2) { stopPlacing(); gestured = true; startPinch(); }
+  else if (pointers.size === 1 && !gestured) movePlacing(e);
 });
-tgt.addEventListener('pointermove', e => { if (placing) movePlacing(e); });
-tgt.addEventListener('pointerup', () => {
-  if (!placing) return;
-  const p = placing;
+tgt.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pointers.size >= 2) movePinch();
+  else if (placing) movePlacing(e);
+});
+function pointerEnd(e, commit) {
+  if (!pointers.delete(e.pointerId)) return;
+  if (pointers.size < 2) pinch = null;
+  if (pointers.size > 0) return;
+  const p = placing, wasGesture = gestured;
   stopPlacing();
-  if (!onTarget(p)) return;                            // pustenie mimo terča = zrušené
-  if (review) toggleCand(p); else addHit(p);
-});
-tgt.addEventListener('pointercancel', stopPlacing);
+  gestured = false;
+  if (!commit || wasGesture || !p || !p.ok) return;    // gesto alebo pustenie mimo terča = nič
+  const hit = { x: p.x, y: p.y };
+  if (review) toggleCand(hit); else addHit(hit);
+}
+tgt.addEventListener('pointerup', e => pointerEnd(e, true));
+tgt.addEventListener('pointercancel', e => pointerEnd(e, false));
 tgt.addEventListener('contextmenu', e => e.preventDefault());   // dlhé podržanie neotvorí menu
 
 // ---- Fotka terča: automatické hľadanie dier ----
@@ -1618,11 +2010,13 @@ function renderReview() {
   $('tgtHits').replaceChildren(...marks);
   $('tgtMpi').replaceChildren();
   const n = r.cands.length, found = r.found;
-  $('rReviewMsg').textContent = (found ? `Našiel som ${found} ${pl(found, 'dieru', 'diery', 'dier')}` : 'Nenašiel som žiadnu novú dieru')
-    + (r.skipped ? ` (${r.skipped} už ${pl(r.skipped, 'zapísanú', 'zapísané', 'zapísaných')} som vynechal)` : '') + '.'
-    + (r.added || r.removed ? ` Ty si pridal ${r.added} a odstránil ${r.removed}.` : ' Skontroluj ich a oprav ťuknutím.');
+  $('rReviewMsg').textContent = (found ? L(`Našiel som ${found} ${plSk(found, 'dieru', 'diery', 'dier')}`, `Found ${found} ${found === 1 ? 'hole' : 'holes'}`)
+      : L('Nenašiel som žiadnu novú dieru', 'No new hole found'))
+    + (r.skipped ? L(` (${r.skipped} už ${plSk(r.skipped, 'zapísanú', 'zapísané', 'zapísaných')} som vynechal)`, ` (skipped ${r.skipped} already recorded)`) : '') + '.'
+    + (r.added || r.removed ? L(` Ty si pridal ${r.added} a odstránil ${r.removed}.`, ` You added ${r.added} and removed ${r.removed}.`)
+      : L(' Skontroluj ich a oprav ťuknutím.', ' Check them and fix by tapping.'));
   $('rReviewUndo').disabled = r.history.length === 0;
-  $('rReviewOk').textContent = n ? `Zapísať ${n} ${pl(n, 'zásah', 'zásahy', 'zásahov')} do ${curRound + 1}. kola` : 'Zapísať';
+  $('rReviewOk').textContent = n ? L(`Zapísať ${n} ${plSk(n, 'zásah', 'zásahy', 'zásahov')} do ${curRound + 1}. kola`, `Record ${n} ${n === 1 ? 'shot' : 'shots'} in round ${curRound + 1}`) : L('Zapísať', 'Record');
   $('rReviewOk').disabled = n === 0;
   $('rReviewSens').hidden = r.sens > 1;
 }
@@ -1658,16 +2052,17 @@ function undoReview() {
 async function analyzePhoto(bitmap, sens) {
   const st = $('rPhotoStatus');
   st.classList.remove('err');
-  st.textContent = 'Hľadám terč a diery…';
+  st.textContent = L('Hľadám terč a diery…', 'Looking for the target and holes…');
   $('rReviewSens').disabled = true;
   await new Promise(r => setTimeout(r, 30));                  // nech sa správa stihne zobraziť
   let res = null;
   try { res = TV.analyze(bitmap, active.bullet, { s: 2, sens }); }
-  catch (err) { log('Spracovanie fotky zlyhalo: ' + err.message); }
+  catch (err) { log(L('Spracovanie fotky zlyhalo: ', 'Photo processing failed: ') + err.message); }
   $('rReviewSens').disabled = false;
   if (!res) {
     st.classList.add('err');
-    st.textContent = 'Terč som na fotke nenašiel. Odfoť ho celý, čo najviac spredu, rovno a pri dobrom svetle.';
+    st.textContent = L('Terč som na fotke nenašiel. Odfoť ho celý, čo najviac spredu, rovno a pri dobrom svetle.',
+      'Could not find the target in the photo. Take it whole, straight on, level and in good light.');
     if (review) { review = null; renderActive(); }
     return;
   }
@@ -1688,6 +2083,7 @@ async function analyzePhoto(bitmap, sens) {
   bx.drawImage(res.rect, 0, 0);
   review = { href: bgc.toDataURL('image/jpeg', 0.85), cands, found: cands.length, skipped, bitmap, sens,
     history: [], added: 0, removed: 0 };
+  setView(1, 0, 0);
   renderActive();
   $('tgt').scrollIntoView({ block: 'center' });
 }
@@ -1703,7 +2099,7 @@ async function onPhotoPicked(e) {
   try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
   catch {
     $('rPhotoStatus').classList.add('err');
-    $('rPhotoStatus').textContent = 'Túto fotku sa nepodarilo otvoriť.';
+    $('rPhotoStatus').textContent = L('Túto fotku sa nepodarilo otvoriť.', 'Could not open this photo.');
     return;
   }
   analyzePhoto(bitmap, 1);
@@ -1736,19 +2132,21 @@ function discardActive() {
 $('rEnd').addEventListener('click', () => {
   const ss = sessionStats(active);
   if (ss.n === 0) {
-    if (confirm('Tréning nemá žiadny zásah. Zahodiť ho?')) discardActive();
+    if (confirm(L('Tréning nemá žiadny zásah. Zahodiť ho?', 'The session has no shots. Discard it?'))) discardActive();
     return;
   }
   const ammo = gear.ammo.find(x => x.id === active.ammoId);
   const nr = active.rounds.filter(r => r.hits.length).length;
-  $('rEndText').textContent = `Spolu ${ss.n} ${pl(ss.n, 'výstrel', 'výstrely', 'výstrelov')} v ${nr} ${pl(nr, 'kole', 'kolách', 'kolách')}, `
-    + `${ss.pts} ${pl(ss.pts, 'bod', 'body', 'bodov')}.` + (ammo ? '' : ' Náboje sa zo skladu neodpočítajú.');
-  $('rUsedLabel').hidden = !ammo;
-  $('rUsed').disabled = !ammo;
-  if (ammo) {
-    $('rUsedName').textContent = `${GEAR.ammo.title(ammo)} (máš ${ammo.qty} ks)`;
-    $('rUsed').value = ss.n;
-  }
+  $('rEndText').textContent = L(`Spolu ${ss.n} ${plSk(ss.n, 'výstrel', 'výstrely', 'výstrelov')} v ${nr} ${plSk(nr, 'kole', 'kolách', 'kolách')}, `
+    + `${ss.pts} ${plSk(ss.pts, 'bod', 'body', 'bodov')}.`, `Total ${ss.n} ${ss.n === 1 ? 'shot' : 'shots'} in ${nr} ${nr === 1 ? 'round' : 'rounds'}, `
+    + `${ss.pts} ${ss.pts === 1 ? 'point' : 'points'}.`);
+  // počet vystrelených nábojov: pripíše sa zbrani a (ak sa sledujú) odpočíta zo skladu
+  $('rUsed').value = ss.n;
+  $('rUsedNote').textContent = ammo
+    ? L(`Pripíše sa zbrani ${active.gunName} a odpočíta zo skladu ${GEAR.ammo.title(ammo)} (máš ${ammo.qty} ks).`,
+      `Added to ${active.gunName} and deducted from ${GEAR.ammo.title(ammo)} stock (you have ${ammo.qty} pcs).`)
+    : L(`Pripíše sa zbrani ${active.gunName}. Náboje sa zo skladu neodpočítajú.`,
+      `Added to ${active.gunName}. Ammo will not be deducted from stock.`);
   $('rEnd').hidden = true;
   $('rEndForm').hidden = false;
   $('rEndForm').scrollIntoView({ block: 'center' });
@@ -1756,20 +2154,21 @@ $('rEnd').addEventListener('click', () => {
 
 $('rEndForm').querySelector('[data-cancel]').addEventListener('click', closeEnd);
 $('rDiscard').addEventListener('click', () => {
-  if (confirm('Zahodiť tréning bez uloženia? Zásahy sa stratia.')) discardActive();
+  if (confirm(L('Zahodiť tréning bez uloženia? Zásahy sa stratia.', 'Discard the session without saving? The shots will be lost.'))) discardActive();
 });
 
 $('rEndForm').addEventListener('submit', e => {
   e.preventDefault();
   const ammo = gear.ammo.find(x => x.id === active.ammoId);
-  const used = ammo ? Math.max(0, parseInt($('rUsed').value, 10) || 0) : 0;
+  const fired = Math.max(0, parseInt($('rUsed').value, 10) || 0);
+  const used = ammo ? fired : 0;
   if (ammo) {
     ammo.qty = Math.max(0, ammo.qty - used);
     saveGear();
-    renderGear();
   }
-  rangeSessions.unshift({ ...active, end: Date.now(), used, rounds: active.rounds.filter(r => r.hits.length) });
+  rangeSessions.unshift({ ...active, end: Date.now(), fired, used, rounds: active.rounds.filter(r => r.hits.length) });
   saveRange();
+  renderGear();
   active = null;
   saveActive();
   renderRange();
@@ -1780,7 +2179,7 @@ $('rEndForm').addEventListener('submit', e => {
 function miniTarget(s) {
   const all = s.rounds.flatMap(r => r.hits);
   const g = groupStats(all);
-  return svgEl('svg', { viewBox: `${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`, class: 'miniTgt', role: 'img', 'aria-label': 'Zásahy na terči' }, [
+  return svgEl('svg', { viewBox: `${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`, class: 'miniTgt', role: 'img', 'aria-label': L('Zásahy na terči', 'Shots on the target') }, [
     svgEl('use', { href: '#tgtArt' }),
     ...all.filter(h => !h.miss).map(h => hitCircle(h, s.bullet, true)),
     ...(g && g.n >= 2 ? [mpiMark(g)] : []),
@@ -1789,23 +2188,24 @@ function miniTarget(s) {
 
 function rangeItem(s) {
   const ss = sessionStats(s);
-  const date = new Date(s.ts).toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const date = new Date(s.ts).toLocaleString(LOC, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const det = el('details', { className: 'rItem' }, [
     el('summary', {}, [
-      el('div', { className: 'rL1' }, [el('span', { textContent: date }), el('b', { textContent: `${ss.pts} b.` })]),
-      el('div', { className: 'rL2', textContent: `${s.gunName} · ${fmt1(s.dist).replace(',0', '')} m · ${ss.n}× · priemer ${fmt1(ss.avg)}` }),
+      el('div', { className: 'rL1' }, [el('span', { textContent: date }), el('b', { textContent: `${ss.pts} ${L('b.', 'pts')}` })]),
+      el('div', { className: 'rL2', textContent: `${s.gunName} · ${trim0(fmt1(s.dist))} m · ${ss.n}× · ${L('priemer', 'average')} ${fmt1(ss.avg)}` }),
     ]),
   ]);
   // Obsah sa kreslí až pri prvom otvorení, nech je zoznam rýchly aj pri stovkách tréningov
   det.addEventListener('toggle', () => {
     if (!det.open || det.dataset.built) return;
     det.dataset.built = '1';
-    const del = el('button', { className: 'del', textContent: 'Zmazať tréning' });
+    const del = el('button', { className: 'del', textContent: L('Zmazať tréning', 'Delete session') });
     del.addEventListener('click', () => {
-      if (!confirm('Zmazať tento tréning? Náboje sa do skladu nevrátia.')) return;
+      if (!confirm(L('Zmazať tento tréning? Náboje sa do skladu nevrátia.', 'Delete this session? Ammo will not be returned to stock.'))) return;
       rangeSessions = rangeSessions.filter(x => x.id !== s.id);
       saveRange();
       renderRangeList();
+      renderGear();
     });
     const rows = s.rounds.map((r, i) => {
       const rs = hitStats(r.hits, s.bullet), g = groupStats(r.hits);
@@ -1814,16 +2214,17 @@ function rangeItem(s) {
         el('td', { textContent: g && g.n >= 2 ? cm(g.es) : '-' })]);
     });
     const g = groupStats(s.rounds.flatMap(r => r.hits));
-    const lines = [`Náboje: ${s.ammoName || 'bez evidencie'}` + (s.used ? ` · zo skladu ${s.used} ks` : '')];
-    if (g) lines.push(`Stred zásahov: ${cm(Math.hypot(g.mx, g.my))} cm (${dirText(g)})`);
-    if (g && g.n >= 2) lines.push(`Rozptyl ES ${cm(g.es)} cm (${fmt1(moa(g.es, s.dist))} MOA) · stredný polomer `
+    const lines = [`${L('Náboje', 'Ammo')}: ${s.ammoName || L('bez evidencie', 'untracked')} · ${L('vystrelené', 'fired')} ${sessionFired(s)} ${L('ks', 'pcs')}`
+      + (s.used ? L(' (odpočítané zo skladu)', ' (deducted from stock)') : '')];
+    if (g) lines.push(`${L('Stred zásahov', 'Group centre')}: ${cm(Math.hypot(g.mx, g.my))} cm (${dirText(g)})`);
+    if (g && g.n >= 2) lines.push(`${L('Rozptyl', 'Spread')} ES ${cm(g.es)} cm (${fmt1(moa(g.es, s.dist))} MOA) · ${L('stredný polomer', 'mean radius')} `
       + `${cm(g.mr)} cm (${fmt1(moa(g.mr, s.dist))} MOA)`);
-    lines.push(`Vnútorné desiatky (X): ${ss.x}`);
+    lines.push(`${L('Vnútorné desiatky', 'Inner tens')} (X): ${ss.x}`);
     det.append(el('div', { className: 'rBody' }, [
       ...lines.map(t => el('p', { className: 'muted', textContent: t })),
       miniTarget(s),
       el('table', {}, [
-        el('thead', {}, [el('tr', {}, ['Kolo', 'Výstr.', 'Body', 'Priemer', 'ES cm'].map(t => el('th', { textContent: t })))]),
+        el('thead', {}, [el('tr', {}, L(['Kolo', 'Výstr.', 'Body', 'Priemer', 'ES cm'], ['Round', 'Shots', 'Points', 'Avg', 'ES cm']).map(t => el('th', { textContent: t })))]),
         el('tbody', {}, rows),
       ]),
       del,
@@ -1853,7 +2254,7 @@ function renderRange() {
 buildTargetArt();
 
 // ---------- Štatistiky ----------
-const NO_AMMO = 'bez evidencie';
+const NO_AMMO = L('bez evidencie', 'untracked');
 
 // Jeden riadok na tréning: všetko, čo štatistiky potrebujú
 function summarize(s) {
@@ -1867,7 +2268,7 @@ function summarize(s) {
   };
 }
 
-const sDate = ts => new Date(ts).toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric', year: '2-digit' });
+const sDate = ts => new Date(ts).toLocaleDateString(LOC, { day: 'numeric', month: 'numeric', year: '2-digit' });
 const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
 
 function fillSelect(sel, items, allText) {
@@ -1882,11 +2283,11 @@ function trendNote(values, higherIsBetter) {
   const v = values.filter(x => x !== null);
   if (v.length < 4) return [];
   const d = mean(v.slice(-3)) - mean(v.slice(0, -3));
-  if (Math.abs(d) < 0.05) return ['posledné 3 tréningy: bez zmeny'];
+  if (Math.abs(d) < 0.05) return [L('posledné 3 tréningy: bez zmeny', 'last 3 sessions: no change')];
   const good = (d > 0) === higherIsBetter;
   // šípka nesie farbu (dobre / zle), číslo ostáva v bežnej farbe textu
   return [el('b', {}, [el('i', { className: good ? 'good' : 'bad', textContent: d > 0 ? '▲ ' : '▼ ' }),
-    (d > 0 ? '+' : '-') + fmt1(Math.abs(d))]), 'posledné 3 tréningy oproti starším'];
+    (d > 0 ? '+' : '-') + fmt1(Math.abs(d))]), L('posledné 3 tréningy oproti starším', 'last 3 sessions vs. older')];
 }
 
 // Pekné čísla na osi: krok 1, 2, 2,5 alebo 5 krát mocnina desiatky
@@ -1917,10 +2318,10 @@ function lineChart(box, points, { unit, fromZero, max, empty }) {
   }
   const X = i => data.length === 1 ? (m.l + W - m.r) / 2 : m.l + i * (W - m.l - m.r) / (data.length - 1);
   const Y = v => m.t + (1 - (v - sc.lo) / (sc.hi - sc.lo)) * (H - m.t - m.b);
-  const fmtTick = t => String(t).replace('.', ',');
+  const fmtTick = t => EN ? String(t) : String(t).replace('.', ',');
 
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, height: H, tabindex: 0, role: 'img',
-    'aria-label': `Graf, ${data.length} ${pl(data.length, 'tréning', 'tréningy', 'tréningov')}. Šípkami prechádzaš body.` });
+    'aria-label': L(`Graf, ${data.length} ${plSk(data.length, 'tréning', 'tréningy', 'tréningov')}. Šípkami prechádzaš body.`, `Chart, ${data.length} ${data.length === 1 ? 'session' : 'sessions'}. Use arrow keys to move between points.`) });
   for (const t of sc.ticks) {
     svg.append(svgEl('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), class: 'ch-grid' }));
     const tx = svgEl('text', { x: m.l - 6, y: Y(t), 'text-anchor': 'end', 'dominant-baseline': 'central', class: 'ch-tick' });
@@ -1978,7 +2379,7 @@ function lineChart(box, points, { unit, fromZero, max, empty }) {
 }
 
 function cmpTable(tbl, rows, firstHead) {
-  const head = el('thead', {}, [el('tr', {}, [firstHead, 'Výstr.', 'Ø body', 'Polomer'].map(t => el('th', { textContent: t })))]);
+  const head = el('thead', {}, [el('tr', {}, [firstHead, ...L(['Výstr.', 'Ø body', 'Polomer'], ['Shots', 'Avg pts', 'Radius'])].map(t => el('th', { textContent: t })))]);
   const body = el('tbody', {}, rows.map(r => el('tr', {}, [
     el('td', { textContent: r.name }), el('td', { textContent: r.n }),
     el('td', { textContent: fmt1(r.avg) }), el('td', { textContent: r.mr === null ? '-' : fmt1(r.mr) + ' MOA' }),
@@ -2005,9 +2406,9 @@ function renderStats() {
 
   // filtre ponúkajú len to, čo sa v tréningoch naozaj vyskytuje
   const guns = new Map(all.map(x => [x.gunId, x.gunName]));
-  fillSelect($('sGun'), [...guns].sort((a, b) => a[1].localeCompare(b[1], 'sk')), 'Všetky zbrane');
+  fillSelect($('sGun'), [...guns].sort((a, b) => a[1].localeCompare(b[1], 'sk')), L('Všetky zbrane', 'All guns'));
   const ammos = [...new Set(all.map(x => x.ammo))].sort((a, b) => a.localeCompare(b, 'sk'));
-  fillSelect($('sAmmo'), ammos.map(a => [a, a]), 'Všetky náboje');
+  fillSelect($('sAmmo'), ammos.map(a => [a, a]), L('Všetky náboje', 'All ammo'));
 
   const days = +$('sPeriod').value, gun = $('sGun').value, ammo = $('sAmmo').value;
   const from = days ? Date.now() - days * 86400000 : 0;
@@ -2027,29 +2428,29 @@ function renderStats() {
   $('sAvgD').replaceChildren(...trendNote(list.map(x => x.avg), true));
   $('sMrD').replaceChildren(...trendNote(list.map(x => x.mr), false));
 
-  const sub = x => `${x.gunName} · ${fmt1(x.s.dist).replace(',0', '')} m · ${x.n}×`;
+  const sub = x => `${x.gunName} · ${trim0(fmt1(x.s.dist))} m · ${x.n}×`;
   lineChart($('chPts'), list.map(x => ({ v: x.avg, ts: x.ts, sub: sub(x) })),
-    { unit: 'b. na výstrel', max: 10, empty: 'Žiadne zásahy.' });
+    { unit: L('b. na výstrel', 'pts per shot'), max: 10, empty: L('Žiadne zásahy.', 'No shots.') });
   lineChart($('chMr'), list.map(x => ({ v: x.mr, ts: x.ts, sub: sub(x) })),
-    { unit: 'MOA', fromZero: true, empty: 'Rozptyl sa dá spočítať až z tréningu s aspoň 2 zásahmi na terči.' });
+    { unit: 'MOA', fromZero: true, empty: L('Rozptyl sa dá spočítať až z tréningu s aspoň 2 zásahmi na terči.', 'Spread needs a session with at least 2 shots on the target.') });
 
   // všetky zásahy na jednom terči (polopriehľadné, aby bolo vidno, kde sú najhustejšie)
   const hits = list.flatMap(x => x.s.rounds.flatMap(r => r.hits.map(h => ({ ...h, b: x.s.bullet }))));
   const g = groupStats(hits);
   $('sMpi').textContent = g
-    ? `${g.n} ${pl(g.n, 'zásah', 'zásahy', 'zásahov')} · stred zásahov ${cm(Math.hypot(g.mx, g.my))} cm (${dirText(g)})`
-    : 'Žiadne zásahy na terči.';
+    ? `${g.n} ${P(g.n, 'zásah', 'zásahy', 'zásahov', 'shot', 'shots')} · ${L('stred zásahov', 'group centre')} ${cm(Math.hypot(g.mx, g.my))} cm (${dirText(g)})`
+    : L('Žiadne zásahy na terči.', 'No shots on the target.');
   $('sTgt').replaceChildren(svgEl('use', { href: '#tgtArt' }),
     ...hits.filter(h => !h.miss).map(h => svgEl('circle', { cx: h.x, cy: h.y, r: h.b / 2, fill: '#f28c1b', 'fill-opacity': 0.6,
       stroke: '#111', 'stroke-opacity': 0.6, 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' })),
     ...(g && g.n >= 2 ? [mpiMark(g)] : []));
 
-  cmpTable($('sGuns'), groupBy(list, x => x.gunId, x => x.gunName), 'Zbraň');
-  cmpTable($('sAmmoT'), groupBy(list, x => x.ammo, x => x.ammo), 'Náboje');
+  cmpTable($('sGuns'), groupBy(list, x => x.gunId, x => x.gunName), L('Zbraň', 'Gun'));
+  cmpTable($('sAmmoT'), groupBy(list, x => x.ammo, x => x.ammo), L('Náboje', 'Ammo'));
 
   // tabuľka všetkých tréningov (najnovší hore), aby sa hodnoty dali prečítať aj bez grafu
   $('sTable').replaceChildren(
-    el('thead', {}, [el('tr', {}, ['Dátum', 'Zbraň', 'Ø body', 'Polomer'].map(t => el('th', { textContent: t })))]),
+    el('thead', {}, [el('tr', {}, L(['Dátum', 'Zbraň', 'Ø body', 'Polomer'], ['Date', 'Gun', 'Avg pts', 'Radius']).map(t => el('th', { textContent: t })))]),
     el('tbody', {}, [...list].reverse().map(x => el('tr', {}, [
       el('td', { textContent: sDate(x.ts) }), el('td', { textContent: x.gunName }),
       el('td', { textContent: fmt1(x.avg) }), el('td', { textContent: x.mr === null ? '-' : fmt1(x.mr) + ' MOA' }),
@@ -2063,14 +2464,128 @@ addEventListener('resize', () => {
   resizeTimer = setTimeout(() => { if (!$('tab-statistiky').hidden) renderStats(); }, 150);
 });
 
+// ---------- Záloha dát do súboru a jej načítanie ----------
+const BACKUP_KEYS = [STORE_KEY, GEAR_KEY, RANGE_KEY, ACTIVE_KEY, LAST_KEY];
+const BACKUP_TIME_KEY = 'shotTimer.lastBackup';
+
+const NOTHING = L('nič', 'nothing');
+// koľko čoho je v aplikácii (alebo v zálohe), napr. "12 tréningov, 3 cvičenia timera, 2 zbrane"
+function countText(c) {
+  const parts = [
+    [c.range, 'tréning', 'tréningy', 'tréningov', 'session', 'sessions'],
+    [c.timer, 'cvičenie timera', 'cvičenia timera', 'cvičení timera', 'timer drill', 'timer drills'],
+    [c.guns, 'zbraň', 'zbrane', 'zbraní', 'gun', 'guns'],
+    [c.ammo, 'druh nábojov', 'druhy nábojov', 'druhov nábojov', 'ammo type', 'ammo types'],
+  ].filter(([n]) => n).map(([n, ...f]) => `${n} ${P(n, ...f)}`);
+  return parts.length ? parts.join(', ') : NOTHING;
+}
+
+function renderBackup() {
+  const have = countText({ range: rangeSessions.length, timer: sessions.length, guns: gear.guns.length, ammo: gear.ammo.length });
+  $('bInfo').textContent = have === NOTHING && !active ? L('V aplikácii zatiaľ nie sú žiadne dáta.', 'The app has no data yet.')
+    : L('V aplikácii je: ', 'The app contains: ') + (have === NOTHING ? L('rozbehnutý tréning', 'a session in progress')
+      : have + (active ? L(' a rozbehnutý tréning', ' and a session in progress') : '')) + '.';
+  const last = loadJson(BACKUP_TIME_KEY, null);
+  $('bLast').textContent = last ? L('Posledná záloha: ', 'Last backup: ') + new Date(last).toLocaleString(LOC,
+    { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : L('Zálohu si ešte neuložil.', 'No backup saved yet.');
+}
+
+function setBackupStatus(text, kind = '') {
+  $('bStatus').textContent = text;
+  $('bStatus').className = kind;
+}
+
+$('bSave').addEventListener('click', () => {
+  const data = {};
+  for (const k of BACKUP_KEYS) {
+    const v = loadJson(k, null);
+    if (v !== null) data[k] = v;
+  }
+  const backup = { app: 'shot-timer', version: 1, exported: new Date().toISOString(), data };
+  const d = new Date(), pad = n => String(n).padStart(2, '0');
+  const name = `shot-timer-zaloha-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(backup, null, 1)], { type: 'application/json' }));
+  const a = el('a', { href: url, download: name });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  saveJson(BACKUP_TIME_KEY, Date.now());
+  renderBackup();
+  setBackupStatus(L(`Záloha ${name} je v priečinku Stiahnuté (Download).`, `Backup ${name} is in the Downloads folder.`), 'ok');
+});
+
+$('bLoad').addEventListener('click', () => $('bFile').click());
+$('bFile').addEventListener('change', async e => {
+  const file = e.target.files[0];
+  e.target.value = '';
+  if (!file) return;
+  let b;
+  try { b = JSON.parse(await file.text()); } catch { b = null; }
+  if (!b || b.app !== 'shot-timer' || typeof b.data !== 'object' || !b.data) {
+    setBackupStatus(L('Tento súbor nie je záloha z tejto aplikácie.', 'This file is not a backup from this app.'), 'err');
+    return;
+  }
+  const d = b.data;
+  // len položky, ktoré vyzerajú správne (súbor mohol byť upravený ručne alebo poškodený)
+  const okTimer = x => x && typeof x.ts === 'number' && Array.isArray(x.shots);
+  const okRange = x => x && typeof x.id === 'string' && typeof x.ts === 'number' && Array.isArray(x.rounds);
+  const okItem = x => x && typeof x.id === 'string';
+  const bTimer = Array.isArray(d[STORE_KEY]) ? d[STORE_KEY].filter(okTimer) : [];
+  const bRange = Array.isArray(d[RANGE_KEY]) ? d[RANGE_KEY].filter(okRange) : [];
+  const bGuns = Array.isArray(d[GEAR_KEY]?.guns) ? d[GEAR_KEY].guns.filter(okItem) : [];
+  const bAmmo = Array.isArray(d[GEAR_KEY]?.ammo) ? d[GEAR_KEY].ammo.filter(okItem) : [];
+
+  // čo v aplikácii ešte nie je (rovnaké cvičenie / tréning / zbraň sa spozná podľa času alebo id)
+  const haveTs = new Set(sessions.map(x => x.ts)), haveRange = new Set(rangeSessions.map(x => x.id));
+  const haveGun = new Set(gear.guns.map(x => x.id)), haveAmmo = new Set(gear.ammo.map(x => x.id));
+  const add = {
+    timer: bTimer.filter(x => !haveTs.has(x.ts)),
+    range: bRange.filter(x => !haveRange.has(x.id)),
+    guns: bGuns.filter(x => !haveGun.has(x.id)),
+    ammo: bAmmo.filter(x => !haveAmmo.has(x.id)),
+  };
+  const addActive = !active && okRange(d[ACTIVE_KEY]) ? d[ACTIVE_KEY] : null;
+  const n = c => ({ range: c.range.length, timer: c.timer.length, guns: c.guns.length, ammo: c.ammo.length });
+  const when = b.exported ? new Date(b.exported).toLocaleString(LOC, { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '?';
+  const newText = countText(n(add)) + (addActive ? L(' a rozbehnutý tréning', ' and a session in progress') : '');
+  if (newText === NOTHING) {
+    setBackupStatus(L(`Všetko zo zálohy z ${when} už v aplikácii je.`, `Everything from the ${when} backup is already in the app.`), 'ok');
+    return;
+  }
+  const inside = countText({ range: bRange.length, timer: bTimer.length, guns: bGuns.length, ammo: bAmmo.length });
+  if (!confirm(L(`Záloha z ${when} obsahuje ${inside}.\n\nPridať do aplikácie, čo v nej chýba: ${newText}?`,
+    `The ${when} backup contains ${inside}.\n\nAdd what the app is missing: ${newText}?`))) return;
+
+  sessions.push(...add.timer);
+  sessions.sort((x, y) => y.ts - x.ts);                       // najnovšie hore
+  saveHistory();
+  gear.guns.push(...add.guns);
+  gear.ammo.push(...add.ammo);
+  saveGear();
+  rangeSessions.push(...add.range);
+  rangeSessions.sort((x, y) => y.ts - x.ts);
+  saveRange();
+  if (addActive) { active = addActive; curRound = active.rounds.length - 1; saveActive(); }
+  if (!loadJson(LAST_KEY, null) && d[LAST_KEY]) saveJson(LAST_KEY, d[LAST_KEY]);
+  requestPersist();
+
+  renderHistory();
+  renderGear();
+  renderRange();
+  renderBackup();
+  setBackupStatus(L('Pridané: ', 'Added: ') + newText + '.', 'ok');
+});
+
 // ---------- Záložky ----------
 const TABS = ['timer', 'strelnica', 'statistiky', 'vybava'];
 
 function showTab(name) {
-  if (!TABS.includes(name)) name = 'timer';
+  if (!TABS.includes(name)) name = 'strelnica';
   for (const t of TABS) $('tab-' + t).hidden = t !== name;
   if (name === 'strelnica') renderRange();     // výbava sa mohla medzitým zmeniť
   if (name === 'statistiky') renderStats();
+  if (name === 'vybava') { renderGear(); renderBackup(); }
   for (const b of document.querySelectorAll('.tabs button')) {
     b.setAttribute('aria-current', b.dataset.tab === name ? 'page' : 'false');
   }
@@ -2104,7 +2619,7 @@ $('installBtn').addEventListener('click', async () => {
 });
 window.addEventListener('appinstalled', () => {
   $('installBtn').hidden = true;
-  log('Aplikácia nainštalovaná');
+  log(L('Aplikácia nainštalovaná', 'App installed'));
 });
 
 // ---------- Štart ----------
@@ -2117,8 +2632,8 @@ renderShots();
 renderHistory();
 renderGear();
 updateButtons();
-let startTab = 'timer';
-try { startTab = localStorage.getItem('shotTimer.tab') || 'timer'; } catch {}
+let startTab = 'strelnica';
+try { startTab = localStorage.getItem('shotTimer.tab') || 'strelnica'; } catch {}
 showTab(startTab);                     // aplikácia sa otvorí na poslednej záložke
 }
 </script>
