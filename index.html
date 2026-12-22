@@ -13,6 +13,7 @@
   --mut:light-dark(#5f666c,#9aa1a7);--line:light-dark(#dadcd8,#2c3135);
   --acc:#f28c1b;--go:#1c9f50;--stop:#cf3a2f;--blue:#2a6ad1}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 main{max-width:560px;margin:0 auto;padding:12px 16px 48px}
 button{font:inherit;border:0;border-radius:14px;min-height:48px;cursor:pointer;color:inherit}
@@ -39,6 +40,22 @@ h1{font-size:24px;margin:0}
 </header>
 <button id="installBtn" hidden>Inštalovať ako aplikáciu</button>
 <style>#installBtn{width:100%;margin-bottom:12px;background:var(--card);border:1px solid var(--line);font-weight:600}</style>
+
+<style>
+main{padding-bottom:104px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;
+  background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tabs button{background:transparent;font-weight:700;color:var(--mut);min-height:52px;border-radius:12px;font-size:15px;line-height:1.2;padding:0 4px}
+.tabs button[aria-current=page]{color:var(--ink);background:var(--line)}
+</style>
+<nav class="tabs" aria-label="Záložky">
+  <button data-tab="timer">Timer</button>
+  <button data-tab="strelnica">Strelnica</button>
+  <button data-tab="statistiky">Štatistiky</button>
+  <button data-tab="vybava">Zbrane a náboje</button>
+</nav>
+
+<div id="tab-timer" class="tab">
 <p id="unsupported" class="warn" hidden>Tento prehliadač nepodporuje Web Bluetooth. Otvor stránku v Chrome (Android alebo PC) cez https.</p>
 
 <style>
@@ -94,7 +111,7 @@ h1{font-size:24px;margin:0}
 </style>
 <label class="switch">
   <input type="checkbox" id="accToggle" role="switch">
-  <span><b>Spätný ráz (akcelerometer)</b><small id="accHint">Vypnuté: zvuk</small></span>
+  <span><b>Spätný ráz (akcelerometer)</b><small id="accHint">Vypnuté: stačí zvuk (test doma)</small></span>
 </label>
 
 <style>
@@ -157,6 +174,270 @@ select{font:inherit;font-size:16px;min-height:48px;flex:1;padding:0 12px;border-
   <summary>Log komunikácie</summary>
   <pre id="log"></pre>
 </details>
+</div>
+
+<div id="tab-strelnica" class="tab" hidden>
+<style>
+.rHead h2{margin:8px 0 0}
+.rHead p{margin:0 0 8px}
+.rRounds{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px}
+.rRounds button{flex:0 0 auto;padding:0 14px;min-height:44px;background:var(--card);border:1px solid var(--line);font-weight:600}
+.rRounds button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#tgt{display:block;width:100%;height:auto;aspect-ratio:1;margin:8px 0 4px;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.3);
+  touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.rHint{margin:0 0 10px}
+.rBtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rBtns button{font-weight:700}
+#rTotal{margin:0 0 10px}
+.grpT td small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
+.grpT th:first-child,.grpT td:first-child{width:auto}
+.grpT td:first-child{color:var(--mut);font-size:14px}
+details.explain{margin:4px 0 14px}
+.explain p{margin:6px 0;font-size:14px;color:var(--mut)}
+.explain b{color:var(--ink)}
+#rRows button{min-height:40px;padding:0 12px;background:transparent;border:1px solid var(--line);font-size:14px}
+.wide{width:100%;margin-top:12px;font-weight:700}
+.dangerLink{background:transparent;color:var(--stop);text-decoration:underline;min-height:44px}
+.linkBtn{background:transparent;color:var(--blue);text-decoration:underline;min-height:44px;width:100%}
+.review{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px 6px;margin-bottom:10px}
+.review p{margin:8px 0 10px;font-size:15px}
+.photoLbl{margin:14px 0 4px;font-size:14px;color:var(--mut)}
+.howto{list-style:none;margin:0 0 10px;padding:0;font-size:14px;color:var(--mut);display:grid;gap:4px}
+.howto li{display:flex;align-items:center;gap:8px}
+.key{flex:none;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 1.5px #111}
+.kAuto{border:3px solid #ffd21f}
+.kHand{border:3px solid #ff4fd8}
+.kRing{border:2px solid #19a7ff;box-shadow:none}
+#rReviewOk{margin-top:8px}
+#rPhotoStatus{margin:6px 0 0;min-height:1.5em}
+#rPhotoStatus.err{color:var(--stop)}
+#loupe{position:fixed;z-index:20;width:150px;height:150px;border-radius:50%;overflow:hidden;border:3px solid #fff;
+  box-shadow:0 4px 18px rgba(0,0,0,.5);pointer-events:none;background:#f6f5f0}
+#loupe svg{display:block;width:100%;height:100%}
+.rItem{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+.rItem summary{display:block;padding:8px 14px;min-height:52px;cursor:pointer;list-style:none;font-variant-numeric:tabular-nums}
+.rItem summary::-webkit-details-marker{display:none}
+.rL1{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.rL1 b{font-size:20px}
+.rL2{color:var(--mut);font-size:14px}
+.rBody{padding:0 14px 12px;border-top:1px solid var(--line)}
+.rBody p{margin:8px 0}
+.miniTgt{display:block;width:100%;max-width:320px;margin:0 auto 10px;border-radius:8px}
+.rBody .del{padding:0 14px;background:transparent;border:1px solid var(--stop);color:var(--stop);min-height:44px;margin-top:10px}
+</style>
+
+<section id="rStart">
+  <h2>Nový tréning</h2>
+  <p id="rNoGun" class="warn" hidden>Najprv si pridaj zbraň v záložke Zbrane a náboje.</p>
+  <form id="rForm" class="gForm">
+    <label>Zbraň<select id="rGun" required></select></label>
+    <label>Náboje<select id="rAmmo"></select></label>
+    <label>Vzdialenosť (m)<input id="rDist" type="number" inputmode="decimal" min="1" max="300" step="any" required value="15"></label>
+    <p class="muted" style="margin:0">Terč: ISSF pištoľový 25 m (kruhy 1 až 10, priemer 50 cm)</p>
+    <button class="primary">Začať tréning</button>
+  </form>
+</section>
+
+<section id="rActive" hidden>
+  <div class="rHead"><h2 id="rTitle"></h2><p id="rSub" class="muted"></p></div>
+  <div id="rRounds" class="rRounds" role="group" aria-label="Kolá"></div>
+  <svg id="tgt" viewBox="-275 -275 550 550" role="img" aria-label="Terč, ťukni na miesto zásahu"><use href="#tgtArt"></use><g id="tgtPhoto"></g><g id="tgtHits"></g><g id="tgtMpi"></g></svg>
+  <p class="muted rHint">Ťukni na miesto diery. Kým držíš prst, lupa ukáže presné miesto a môžeš ho posunúť. Keď prst potiahneš mimo terča, zásah sa nezapíše.</p>
+  <div id="rReview" class="review" hidden>
+    <p id="rReviewMsg"></p>
+    <ul class="howto">
+      <li><span class="key kAuto"></span>nájdená diera: ťukni na krúžok a odstrániš ho</li>
+      <li><span class="key kHand"></span>diera, ktorú si pridal ťuknutím na miesto bez krúžku</li>
+      <li><span class="key kRing"></span>modré kruhy musia sedieť na kruhoch terča</li>
+    </ul>
+    <div class="rBtns"><button id="rReviewUndo" class="ghost">Vrátiť úpravu</button><button id="rReviewCancel" class="ghost">Zrušiť</button></div>
+    <button id="rReviewOk" class="primary wide">Zapísať</button>
+    <button id="rReviewSens" class="linkBtn">Nenašlo všetko? Hľadať citlivejšie</button>
+  </div>
+  <div class="noReview">
+  <div class="rBtns"><button id="rUndo" class="ghost">Späť</button><button id="rMiss" class="ghost">Mimo terča</button></div>
+  <p class="photoLbl">Nájsť diery z fotky terča</p>
+  <div class="rBtns photoBtns"><button id="rPhotoCam" class="ghost">Odfotiť terč</button><button id="rPhotoFile" class="ghost">Nahrať fotku</button></div>
+  <input id="rPhotoInCam" type="file" accept="image/*" capture="environment" hidden>
+  <input id="rPhotoIn" type="file" accept="image/*" hidden>
+  <p id="rPhotoStatus" class="muted" aria-live="polite"></p>
+  <div class="stats">
+    <div><span>Výstrely v kole</span><b id="rN">0</b></div>
+    <div><span>Body v kole</span><b id="rPts">0</b></div>
+    <div><span>Priemer</span><b id="rAvg">-</b></div>
+  </div>
+  <p id="rTotal" class="muted"></p>
+  <table class="grpT">
+    <thead><tr><th>Skupina</th><th>Kolo</th><th>Celý tréning</th></tr></thead>
+    <tbody id="gRows"></tbody>
+  </table>
+  <details class="explain">
+    <summary>Čo tieto čísla znamenajú?</summary>
+    <p>Zelený krížik na terči je <b>stred zásahov</b> aktuálneho kola a čiarkovaný kruh je jeho stredný polomer.</p>
+    <p><b>Stred zásahov:</b> kam ti zásahy v priemere idú oproti stredu terča. Ak je stále posunutý rovnakým smerom, chyba je v mierení, spúšti, držaní alebo nastavení mieridiel.</p>
+    <p><b>Rozptyl (ES):</b> vzdialenosť dvoch najvzdialenejších zásahov, meraná zo stredu diery do stredu diery. Ukazuje, ako konzistentne strieľaš.</p>
+    <p><b>Stredný polomer:</b> priemerná vzdialenosť zásahov od ich stredu. Jeden ulietnutý výstrel ho ovplyvní menej ako ES.</p>
+    <p><b>MOA</b> (uhlová minúta) prepočíta veľkosť skupiny na uhol, takže porovnáš tréning na 15 m s tréningom na 20 m. Na 20 m je 1 MOA asi 5,8 mm.</p>
+  </details>
+  <table>
+    <thead><tr><th>#</th><th>Krúžok</th><th></th></tr></thead>
+    <tbody id="rRows"></tbody>
+  </table>
+  <button id="rEnd" class="primary wide">Ukončiť tréning</button>
+  <form id="rEndForm" class="gForm" hidden>
+    <p id="rEndText" style="margin:0;color:var(--ink)"></p>
+    <label id="rUsedLabel"><span>Odpočítať zo skladu: <span id="rUsedName"></span></span>
+      <input id="rUsed" type="number" inputmode="numeric" min="0" step="1" required></label>
+    <div class="fBtns"><button type="button" class="ghost" data-cancel>Pokračovať</button><button class="primary">Uložiť tréning</button></div>
+    <button type="button" id="rDiscard" class="dangerLink">Zahodiť tréning bez uloženia</button>
+  </form>
+  </div>
+</section>
+
+<h2>Uložené tréningy</h2>
+<div id="rList"></div>
+<p id="rEmpty" class="muted">Zatiaľ žiadny uložený tréning.</p>
+
+<div id="loupe" hidden>
+  <svg id="loupeSvg" viewBox="-25 -25 50 50"><use href="#tgtArt"></use><use href="#tgtPhoto"></use><use href="#tgtHits"></use><g id="loupeMark"></g></svg>
+</div>
+</div>
+
+<div id="tab-statistiky" class="tab" hidden>
+<style>
+#tab-statistiky{--series:light-dark(#257de0,#338ced)}
+.fRow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.fRow select{flex:1 1 150px;min-height:48px}
+.sTiles b{font-variant-numeric:normal}
+.sTiles small{display:block;color:var(--mut);font-size:13px;line-height:1.3;margin-top:2px}
+.sTiles small b{display:block;font-size:15px;color:var(--ink)}
+.sTiles .up,.sTiles .down{font-style:normal;font-weight:700}
+.sTiles .good{color:var(--go)}.sTiles .bad{color:var(--stop)}
+.chCard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.chCard h3{font-size:16px;margin:0}
+.chCard .chSub{margin:0 0 6px}
+.chart{position:relative}
+.chart svg{display:block;width:100%;touch-action:pan-y;outline:none}
+.chart svg:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+.ch-grid{stroke:var(--line);stroke-width:1;shape-rendering:crispEdges}
+.ch-tick{fill:var(--mut);font-size:12px;font-variant-numeric:tabular-nums}
+.ch-line{fill:none;stroke:var(--series);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.ch-dot{fill:var(--series);stroke:var(--card);stroke-width:2}
+.ch-cross{stroke:var(--mut);stroke-width:1}
+.ch-tip{position:absolute;top:0;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;
+  padding:6px 10px;font-size:13px;line-height:1.35;box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap}
+.ch-tip b{display:block;font-size:17px}
+.ch-tip span{color:var(--mut)}
+#sTgt{display:block;width:100%;max-width:360px;margin:6px auto 0;border-radius:8px}
+#tab-statistiky h3.tblH{font-size:16px;margin:22px 0 6px}
+.cmpT td:first-child,.cmpT th:first-child{width:auto;text-align:left}
+.cmpT th,.cmpT td{padding:10px 8px}
+.cmpT th:first-child,.cmpT td:first-child{padding-left:12px}
+.cmpT th:last-child,.cmpT td:last-child{padding-right:12px}
+.cmpT th,.cmpT td:not(:first-child){white-space:nowrap}
+#tab-statistiky details{margin-top:22px}
+</style>
+<h2>Štatistiky</h2>
+<div class="fRow">
+  <select id="sPeriod" aria-label="Obdobie">
+    <option value="0">Celé obdobie</option>
+    <option value="30">Posledných 30 dní</option>
+    <option value="90">Posledných 90 dní</option>
+    <option value="365">Posledný rok</option>
+  </select>
+  <select id="sGun" aria-label="Zbraň"></select>
+  <select id="sAmmo" aria-label="Náboje"></select>
+</div>
+<p id="sEmpty" class="muted" hidden>Pre tento výber nie je uložený žiadny tréning. Tréningy pribúdajú, keď ich ukončíš v záložke Strelnica.</p>
+<div id="sBody">
+  <div class="stats4 sTiles">
+    <div><span>Tréningy</span><b id="sCount">0</b></div>
+    <div><span>Výstrely</span><b id="sShots">0</b></div>
+    <div><span>Priemer na výstrel</span><b id="sAvg">-</b><small id="sAvgD"></small></div>
+    <div><span>Stredný polomer</span><b id="sMr">-</b><small id="sMrD"></small></div>
+  </div>
+  <section class="chCard">
+    <h3>Priemer bodov na výstrel</h3>
+    <p class="muted chSub">Každý bod je jeden tréning, zľava najstarší. Vyššie je lepšie.</p>
+    <div class="chart" id="chPts"></div>
+  </section>
+  <section class="chCard">
+    <h3>Stredný polomer skupiny (MOA)</h3>
+    <p class="muted chSub">Ako tesne sú zásahy pri sebe, prepočítané na uhol. Nižšie je lepšie.</p>
+    <div class="chart" id="chMr"></div>
+  </section>
+  <section class="chCard">
+    <h3>Kam ti idú zásahy</h3>
+    <p class="muted chSub" id="sMpi"></p>
+    <svg id="sTgt" viewBox="-275 -275 550 550" role="img" aria-label="Všetky zásahy z vybraných tréningov"></svg>
+  </section>
+  <h3 class="tblH">Podľa zbrane</h3>
+  <table class="cmpT" id="sGuns"></table>
+  <h3 class="tblH">Podľa nábojov</h3>
+  <table class="cmpT" id="sAmmoT"></table>
+  <details>
+    <summary>Všetky tréningy v tabuľke</summary>
+    <table class="cmpT" id="sTable"></table>
+  </details>
+</div>
+</div>
+
+<!-- Kresba terča je raz v <defs>, terč, lupa aj náhľady v histórii ju používajú cez <use> -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="tgtDefs"></defs></svg>
+
+<div id="tab-vybava" class="tab" hidden>
+<style>
+.gearList{display:grid;gap:8px}
+.gItem{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;align-items:center}
+.gItem b{font-size:17px}
+.gItem small{grid-column:1;color:var(--mut);font-size:14px;font-variant-numeric:tabular-nums}
+.gItem .acts{grid-column:2;grid-row:1/3;display:flex;gap:6px}
+.gItem .acts button{min-height:44px;padding:0 12px;background:transparent;border:1px solid var(--line);font-size:14px}
+.gForm{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;gap:10px;margin-top:8px}
+.gForm label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.gForm input{font:inherit;font-size:16px;min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.fBtns{display:flex;gap:8px}
+.fBtns button{flex:1;font-weight:700}
+.primary{background:var(--blue);color:#fff}
+.ghost{background:transparent;border:1px solid var(--line)}
+.addBtn{width:100%;margin-top:8px;background:transparent;border:1px dashed var(--mut);font-weight:600}
+</style>
+<h2>Zbrane</h2>
+<div id="gunList" class="gearList"></div>
+<p id="gunEmpty" class="muted">Zatiaľ nemáš pridanú žiadnu zbraň.</p>
+<button class="addBtn" id="gunAdd">+ Pridať zbraň</button>
+<form id="gunForm" class="gForm" hidden>
+  <label>Názov zbrane<input name="name" required autocomplete="off" placeholder="napr. CZ P-10 C"></label>
+  <label>Kaliber<input name="caliber" list="calibers" required autocomplete="off" placeholder="napr. 9x19"></label>
+  <label>Poznámka<input name="note" autocomplete="off" placeholder="nepovinné"></label>
+  <div class="fBtns"><button type="button" class="ghost" data-cancel>Zrušiť</button><button class="primary">Uložiť</button></div>
+</form>
+
+<h2>Náboje doma</h2>
+<div id="ammoList" class="gearList"></div>
+<p id="ammoEmpty" class="muted">Zatiaľ nemáš pridané žiadne náboje.</p>
+<button class="addBtn" id="ammoAdd">+ Pridať náboje</button>
+<form id="ammoForm" class="gForm" hidden>
+  <div class="row2">
+    <label>Výrobca<input name="brand" list="brands" required autocomplete="off" placeholder="napr. S&amp;B"></label>
+    <label>Kaliber<input name="caliber" list="calibers" required autocomplete="off" placeholder="napr. 9x19"></label>
+  </div>
+  <label>Typ<input name="type" autocomplete="off" placeholder="napr. FMJ 124gr"></label>
+  <label>Počet kusov<input name="qty" type="number" inputmode="numeric" min="0" step="1" required></label>
+  <div class="fBtns"><button type="button" class="ghost" data-cancel>Zrušiť</button><button class="primary">Uložiť</button></div>
+</form>
+
+<datalist id="calibers">
+  <option value="9x19"><option value=".22 LR"><option value="7,65 Browning"><option value="9x18 Makarov">
+  <option value=".45 ACP"><option value=".38 Special"><option value=".357 Magnum"><option value="7,62x39"><option value=".223 Rem">
+</datalist>
+<datalist id="brands">
+  <option value="S&amp;B"><option value="Geco"><option value="Magtech"><option value="Fiocchi"><option value="PPU">
+  <option value="CCI"><option value="RWS"><option value="Federal"><option value="Winchester"><option value="Hornady">
+</datalist>
+</div>
 
 </main>
 
@@ -410,8 +691,8 @@ function setAcc(on) {
   acc = on;
   $('accToggle').checked = on;
   $('accHint').textContent = on
-    ? 'Zapnuté: zvuk + ráz na zápästí'
-    : 'Vypnuté: zvuk';
+    ? 'Zapnuté: zvuk + ráz na zápästí (strelnica)'
+    : 'Vypnuté: stačí zvuk (test doma)';
 }
 
 function addShot(n, t, split) {
@@ -483,6 +764,1324 @@ $('clearBtn').addEventListener('click', () => {
   renderHistory();
 });
 
+// ---------- Výbava: zbrane a náboje (localStorage) ----------
+const GEAR_KEY = 'shotTimer.gear.v1';
+let gear = loadGear();                    // { guns: [...], ammo: [...] }
+const editing = { guns: null, ammo: null };   // id upravovanej položky, null = pridávame novú
+
+function loadGear() {
+  try {
+    const g = JSON.parse(localStorage.getItem(GEAR_KEY));
+    if (g && Array.isArray(g.guns) && Array.isArray(g.ammo)) return g;
+  } catch {}
+  return { guns: [], ammo: [] };
+}
+
+function saveGear() {
+  try { localStorage.setItem(GEAR_KEY, JSON.stringify(gear)); requestPersist(); }
+  catch (err) { log('Ukladanie výbavy zlyhalo: ' + err.message); }
+}
+
+// Každá položka dostane jedinečné id, aby sa na ňu dali neskôr odkazovať záznamy zo strelnice
+const newId = () => crypto.randomUUID ? crypto.randomUUID()
+  : Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+// Čo sa pri zbraniach a nábojoch líši: prvky stránky, text a zoradenie
+const GEAR = {
+  guns: {
+    list: 'gunList', empty: 'gunEmpty', add: 'gunAdd', form: 'gunForm',
+    title: g => g.name,
+    sub: g => g.caliber + (g.note ? '  ·  ' + g.note : ''),
+    sort: (a, b) => a.name.localeCompare(b.name, 'sk'),
+  },
+  ammo: {
+    list: 'ammoList', empty: 'ammoEmpty', add: 'ammoAdd', form: 'ammoForm',
+    title: a => a.brand + (a.type ? ' ' + a.type : ''),
+    sub: a => `${a.caliber}  ·  ${a.qty} ks`,
+    sort: (a, b) => a.caliber.localeCompare(b.caliber, 'sk') || a.brand.localeCompare(b.brand, 'sk'),
+  },
+};
+
+function gearItem(kind, item) {
+  const cfg = GEAR[kind];
+  const edit = el('button', { textContent: 'Upraviť' });
+  edit.addEventListener('click', () => openForm(kind, item));
+  const del = el('button', { textContent: 'Zmazať' });
+  del.addEventListener('click', () => {
+    if (!confirm(`Zmazať „${cfg.title(item)}“?`)) return;
+    gear[kind] = gear[kind].filter(x => x.id !== item.id);
+    saveGear();
+    renderGear();
+  });
+  return el('div', { className: 'gItem' }, [
+    el('b', { textContent: cfg.title(item) }),
+    el('div', { className: 'acts' }, [edit, del]),
+    el('small', { textContent: cfg.sub(item) }),
+  ]);
+}
+
+function renderGear() {
+  for (const kind of ['guns', 'ammo']) {
+    const cfg = GEAR[kind];
+    const items = [...gear[kind]].sort(cfg.sort);
+    $(cfg.list).replaceChildren(...items.map(item => gearItem(kind, item)));
+    $(cfg.empty).hidden = items.length > 0;
+  }
+}
+
+// Ten istý formulár slúži na pridanie aj na úpravu
+function openForm(kind, item = null) {
+  const cfg = GEAR[kind];
+  const f = $(cfg.form);
+  editing[kind] = item ? item.id : null;
+  f.reset();
+  if (item) for (const inp of f.querySelectorAll('input')) inp.value = item[inp.name] ?? '';
+  f.hidden = false;
+  $(cfg.add).hidden = true;
+  f.querySelector('input').focus();
+}
+
+function closeForm(kind) {
+  const cfg = GEAR[kind];
+  $(cfg.form).hidden = true;
+  $(cfg.add).hidden = false;
+  editing[kind] = null;
+}
+
+for (const kind of ['guns', 'ammo']) {
+  const cfg = GEAR[kind];
+  const f = $(cfg.form);
+  $(cfg.add).addEventListener('click', () => openForm(kind));
+  f.querySelector('[data-cancel]').addEventListener('click', () => closeForm(kind));
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(f));    // { name: '...', caliber: '...', ... }
+    for (const k in data) data[k] = data[k].trim();
+    if (kind === 'ammo') data.qty = Math.max(0, parseInt(data.qty, 10) || 0);
+
+    if (editing[kind]) {
+      Object.assign(gear[kind].find(x => x.id === editing[kind]), data);
+    } else {
+      gear[kind].push({ id: newId(), created: Date.now(), ...data });
+    }
+    saveGear();
+    closeForm(kind);
+    renderGear();
+  });
+}
+
+// ---------- Spracovanie fotky terča (bez knižníc, len Canvas a typované polia) ----------
+// Výsledok je v mm terča so stredom (0, 0), os y ide dole, rovnako ako v SVG terči.
+// Postup: nájsť čierny kruh -> vyrovnať fotku -> doladiť stred a mierku podľa bielych čiar
+//         -> určiť natočenie podľa čísel -> znova vyrovnať -> nájsť diery.
+const TV = (() => {
+  const RINGS_IN = [12.5, 25, 50, 75];          // biele čiary vnútri čierneho kruhu
+  const labelR = k => 25 * (11 - k) - 12.5;     // čísla sú v strede pásu kruhu k
+  const AXES = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  // svetlosť pixelov 0..255
+  function gray(img) {
+    const { data } = img, L = new Uint8Array(img.width * img.height);
+    for (let i = 0, j = 0; i < L.length; i++, j += 4) L[i] = (data[j] * 77 + data[j + 1] * 150 + data[j + 2] * 29) >> 8;
+    return L;
+  }
+
+  // Otsuov prah: rozdelí histogram na tmavú a svetlú triedu
+  function otsu(L) {
+    const hist = new Float64Array(256);
+    for (const v of L) hist[v]++;
+    let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+    let wB = 0, sumB = 0, best = 0, thr = 128;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t]; if (!wB) continue;
+      const wF = L.length - wB; if (!wF) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB, mF = (sum - sumB) / wF, v = wB * wF * (mB - mF) ** 2;
+      if (v > best) { best = v; thr = t; }
+    }
+    return thr;
+  }
+
+  // Súčtový (integrálny) obraz: súčet v ľubovoľnom obdĺžniku za 4 čítania
+  function integral(v, w, h) {
+    const W = w + 1, I = new Float64Array(W * (h + 1));
+    for (let y = 0; y < h; y++) {
+      let row = 0;
+      for (let x = 0; x < w; x++) { row += v[y * w + x]; I[(y + 1) * W + x + 1] = I[y * W + x + 1] + row; }
+    }
+    return (x0, y0, x1, y1) => {                 // [x0, x1) x [y0, y1)
+      if (x0 < 0) x0 = 0; if (y0 < 0) y0 = 0; if (x1 > w) x1 = w; if (y1 > h) y1 = h;
+      return I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0];
+    };
+  }
+
+  // Dilatácia / erózia štvorcom (2r+1) cez integrálny obraz: rýchle aj pri veľkom r
+  function morph(mask, w, h, r, dilate) {
+    const S = integral(mask, w, h), out = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) {
+      const y0 = Math.max(0, y - r), y1 = Math.min(h, y + r + 1);
+      for (let x = 0; x < w; x++) {
+        const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1), s = S(x0, y0, x1, y1);
+        out[y * w + x] = dilate ? (s > 0 ? 1 : 0) : (s === (x1 - x0) * (y1 - y0) ? 1 : 0);
+      }
+    }
+    return out;
+  }
+  const open = (m, w, h, r) => morph(morph(m, w, h, r, false), w, h, r, true);
+  const close = (m, w, h, r) => morph(morph(m, w, h, r, true), w, h, r, false);
+
+  // Súvislé oblasti masky s momentmi (plocha, ťažisko, kovariancia, ohraničenie) a mapou oblastí
+  function components(mask, w, h) {
+    const lab = new Int32Array(w * h), comps = [], stack = [];
+    for (let s = 0; s < mask.length; s++) {
+      if (!mask[s] || lab[s]) continue;
+      const id = comps.length + 1;
+      const c = { id, n: 0, sx: 0, sy: 0, sxx: 0, syy: 0, sxy: 0, x0: w, x1: 0, y0: h, y1: 0, border: false };
+      lab[s] = id; stack.push(s);
+      while (stack.length) {
+        const i = stack.pop(), x = i % w, y = (i - x) / w;
+        c.n++; c.sx += x; c.sy += y; c.sxx += x * x; c.syy += y * y; c.sxy += x * y;
+        if (x < c.x0) c.x0 = x; if (x > c.x1) c.x1 = x; if (y < c.y0) c.y0 = y; if (y > c.y1) c.y1 = y;
+        if (x === 0 || y === 0 || x === w - 1 || y === h - 1) c.border = true;
+        if (x > 0 && mask[i - 1] && !lab[i - 1]) { lab[i - 1] = id; stack.push(i - 1); }
+        if (x < w - 1 && mask[i + 1] && !lab[i + 1]) { lab[i + 1] = id; stack.push(i + 1); }
+        if (y > 0 && mask[i - w] && !lab[i - w]) { lab[i - w] = id; stack.push(i - w); }
+        if (y < h - 1 && mask[i + w] && !lab[i + w]) { lab[i + w] = id; stack.push(i + w); }
+      }
+      c.cx = c.sx / c.n; c.cy = c.sy / c.n;
+      c.vxx = c.sxx / c.n - c.cx ** 2; c.vyy = c.syy / c.n - c.cy ** 2; c.vxy = c.sxy / c.n - c.cx * c.cy;
+      comps.push(c);
+    }
+    return { comps, lab };
+  }
+
+  // Elipsa s rovnakými momentmi ako oblasť: polosi a, b a smer hlavnej osi
+  function ellipse(c) {
+    const tr = c.vxx + c.vyy, det = c.vxx * c.vyy - c.vxy ** 2, d = Math.sqrt(Math.max(0, tr * tr / 4 - det));
+    return { a: 2 * Math.sqrt(tr / 2 + d), b: 2 * Math.sqrt(Math.max(1e-9, tr / 2 - d)), th: 0.5 * Math.atan2(2 * c.vxy, c.vxx - c.vyy) };
+  }
+
+  // 1) Čierny kruh terča na zmenšenej fotke. Vráti maticu A (pixely -> mm) a stred v pixeloch, alebo null.
+  function findTarget(img) {
+    const { width: w, height: h } = img, L = gray(img), thr = otsu(L);
+    let m = new Uint8Array(w * h);
+    for (let i = 0; i < m.length; i++) m[i] = L[i] < thr ? 1 : 0;
+    // uzavretie zaplní biele čiary a čísla vnútri kruhu (asi 2,5 mm), ďalej nič nevypĺňame
+    m = close(m, w, h, Math.max(2, Math.round(Math.max(w, h) / 250)));
+    const { comps, lab } = components(m, w, h);
+    const cands = [];
+    for (const c0 of comps) {
+      if (c0.border || c0.n < w * h * 0.003) continue;
+      // nálepky a diery prilepené na okraj kruhu odrežeme otvorením štvorcom asi 12 % polomeru
+      const pad = 2, bw = c0.x1 - c0.x0 + 1 + 2 * pad, bh = c0.y1 - c0.y0 + 1 + 2 * pad;
+      let sub = new Uint8Array(bw * bh);
+      for (let y = c0.y0; y <= c0.y1; y++) for (let x = c0.x0; x <= c0.x1; x++)
+        if (lab[y * w + x] === c0.id) sub[(y - c0.y0 + pad) * bw + x - c0.x0 + pad] = 1;
+      sub = open(sub, bw, bh, Math.max(1, Math.round(0.12 * Math.sqrt(c0.n / Math.PI))));
+      const parts = components(sub, bw, bh).comps;
+      if (!parts.length) continue;
+      const c = parts.sort((p, q) => q.n - p.n)[0];
+      c.cx += c0.x0 - pad; c.cy += c0.y0 - pad;
+      const e = ellipse(c), fill = c.n / (Math.PI * e.a * e.b);
+      if (fill < 0.88 || fill > 1.08 || e.b / e.a < 0.55) continue;     // musí to byť plná elipsa
+      // okolo čierneho kruhu musí byť svetlý papier (pás kruhu 6)
+      let sum = 0, cnt = 0;
+      for (let k = 0; k < 72; k++) {
+        const an = k * Math.PI / 36, ux = 1.12 * Math.cos(an), uy = 1.12 * Math.sin(an);
+        const x = Math.round(c.cx + e.a * ux * Math.cos(e.th) - e.b * uy * Math.sin(e.th));
+        const y = Math.round(c.cy + e.a * ux * Math.sin(e.th) + e.b * uy * Math.cos(e.th));
+        if (x >= 0 && y >= 0 && x < w && y < h) { sum += L[y * w + x]; cnt++; }
+      }
+      if (cnt < 36 || sum / cnt < thr) continue;
+      cands.push({ c, e });
+    }
+    if (!cands.length) return null;
+    const { c, e } = cands.sort((p, q) => q.c.n - p.c.n)[0];
+    // A = R(th) * diag(100/a, 100/b) * R(-th): elipsu zmení na kruh s polomerom 100 mm bez otočenia
+    const co = Math.cos(e.th), si = Math.sin(e.th), ka = 100 / e.a, kb = 100 / e.b;
+    const A = [co * co * ka + si * si * kb, co * si * (ka - kb), co * si * (ka - kb), si * si * ka + co * co * kb];
+    return { cx: c.cx, cy: c.cy, A, imgW: w };
+  }
+
+  // Vyrovnaná fotka: štvorec 550 x 550 mm, s px/mm, stred terča v strede
+  function rectify(src, sw, sh, t, s) {
+    const N = Math.round(550 * s), cnv = document.createElement('canvas');
+    cnv.width = cnv.height = N;
+    const ctx = cnv.getContext('2d', { willReadFrequently: true });
+    const k = sw / t.imgW;                       // t je spočítané na zmenšenej kópii fotky
+    const [a, b, c, d] = t.A.map(v => v * s / k);
+    ctx.setTransform(a, c, b, d, N / 2 - s * (t.A[0] * t.cx + t.A[1] * t.cy), N / 2 - s * (t.A[2] * t.cx + t.A[3] * t.cy));
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(src, 0, 0, sw, sh);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return cnv;
+  }
+
+  // ---- Geometria: model u = (f·v + t) / (1 + p·v), v = R(phi)·q ----
+  // q = mm na papieri terča, u = mm na prvej (len afinne) vyrovnanej fotke.
+  // f, t = mierka a posun stredu, p = perspektíva (fotka trochu zo šikma), phi = natočenie terča.
+  const model = (g, vx, vy) => {
+    const den = 1 + g.p1 * vx + g.p2 * vy;
+    return [(g.f * vx + g.dx) / den, (g.f * vy + g.dy) / den];
+  };
+
+  // Ako dobre sedia kruhy: svetlosť na bielych čiarach vnútri + tmavosť na čiarach 1 až 6 vonku
+  function ringScorer(L, valid, w, s) {
+    const half = w / 2, B = new Float32Array(w * w);
+    for (let y = 1; y < w - 1; y++) for (let x = 1; x < w - 1; x++) {
+      let t = 0;
+      for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) t += L[(y + j) * w + x + i];
+      B[y * w + x] = t / 9;                      // rozmazané 3x3, čiara je široká asi 1 px
+    }
+    const dirs = [];
+    for (let a = 0; a < 360; a += 1.5) if (Math.min(a % 90, 90 - a % 90) >= 12) dirs.push([Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)]);
+    const ring = (g, r, bright) => {
+      let sum = 0, n = 0;
+      for (const [c, si] of dirs) {
+        const [ux, uy] = model(g, r * c, r * si);
+        const x = Math.round(half + s * ux), y = Math.round(half + s * uy);
+        if (x < 1 || y < 1 || x >= w - 1 || y >= w - 1 || !valid[y * w + x]) continue;
+        sum += bright ? B[y * w + x] : 255 - B[y * w + x]; n++;
+      }
+      return n > dirs.length / 3 ? sum / n : null;
+    };
+    return (g, outer) => {
+      let v = 0, n = 0;
+      for (const r of RINGS_IN) { const q = ring(g, r, true); if (q !== null) { v += q; n++; } }
+      if (outer) for (const r of [125, 150, 175, 200, 225, 250]) { const q = ring(g, r, false); if (q !== null) { v += q; n++; } }
+      return n ? v / n : 0;
+    };
+  }
+
+  // hľadanie najlepších parametrov po mriežkach, od hrubej po jemnú
+  function search(score, g, ranges) {
+    let best = { ...g, v: score(g) };
+    for (const steps of ranges) {
+      const c = { ...best }, keys = Object.keys(steps), grid = [{}];
+      for (const k of keys) {
+        const [span, st] = steps[k], next = [];
+        for (const o of grid) for (let v = c[k] - span; v <= c[k] + span + st / 1000; v += st) next.push({ ...o, [k]: v });
+        grid.splice(0, grid.length, ...next);
+      }
+      for (const o of grid) { const cand = { ...best, ...o }, v = score(cand); if (v > best.v) best = { ...cand, v }; }
+    }
+    return best;
+  }
+
+  // Natočenie podľa tmavých čísel 1 až 6 na osiach (stupne, -45 až 45)
+  function orient(L, valid, w, s, g) {
+    const half = w / 2;
+    const score = deg => {
+      const a = deg * Math.PI / 180, co = Math.cos(a), si = Math.sin(a);
+      let sum = 0, n = 0;
+      for (let k = 1; k <= 6; k++) for (const [ax, ay] of AXES) for (let j = -4; j <= 4; j += 1) for (let i = -3; i <= 3; i += 1) {
+        const qx = ax * labelR(k) + i, qy = ay * labelR(k) + j;
+        const [ux, uy] = model(g, qx * co - qy * si, qx * si + qy * co);
+        const x = Math.round(half + s * ux), y = Math.round(half + s * uy);
+        if (x >= 0 && y >= 0 && x < w && y < w && valid[y * w + x]) { sum += 255 - L[y * w + x]; n++; }
+      }
+      return n ? sum / n : 0;
+    };
+    let best = 0, bv = -1;
+    for (let d = -45; d < 45; d += 0.5) { const v = score(d); if (v > bv) { bv = v; best = d; } }
+    for (let d = best - 0.5; d <= best + 0.5; d += 0.1) { const v = score(d); if (v > bv) { bv = v; best = d; } }
+    return best;
+  }
+
+  // Konečná vyrovnaná fotka v mm papiera: každý pixel prepočítame cez model a afinnú maticu späť do fotky
+  function remap(srcData, k, t, g, phi, s) {
+    const N = Math.round(550 * s), half = N / 2, out = new ImageData(N, N);
+    const { width: sw, height: sh, data: sd } = srcData, od = out.data;
+    const [a, b, c, d] = t.A, det = a * d - b * c, ia = d / det, ib = -b / det, ic = -c / det, id = a / det;
+    const co = Math.cos(phi * Math.PI / 180), si = Math.sin(phi * Math.PI / 180);
+    for (let y = 0; y < N; y++) {
+      const qy = (y + 0.5 - half) / s;
+      for (let x = 0; x < N; x++) {
+        const qx = (x + 0.5 - half) / s;
+        const [ux, uy] = model(g, qx * co - qy * si, qx * si + qy * co);
+        const px = (t.cx + ia * ux + ib * uy) * k - 0.5, py = (t.cy + ic * ux + id * uy) * k - 0.5;
+        const x0 = Math.floor(px), y0 = Math.floor(py);
+        if (x0 < 0 || y0 < 0 || x0 >= sw - 1 || y0 >= sh - 1) continue;      // mimo fotky: priehľadné
+        const fx = px - x0, fy = py - y0, i = (y0 * sw + x0) * 4, o = (y * N + x) * 4;
+        for (let ch = 0; ch < 3; ch++) {
+          const v00 = sd[i + ch], v10 = sd[i + 4 + ch], v01 = sd[i + sw * 4 + ch], v11 = sd[i + sw * 4 + 4 + ch];
+          od[o + ch] = (v00 * (1 - fx) + v10 * fx) * (1 - fy) + (v01 * (1 - fx) + v11 * fx) * fy;
+        }
+        od[o + 3] = 255;
+      }
+    }
+    return out;
+  }
+
+  const median = arr => { const q = Float64Array.from(arr).sort(); return q.length ? q[q.length >> 1] : 0; };
+
+  // 4) Diery na vyrovnanej fotke (súradnice v mm). bullet = priemer strely v mm, sens = citlivosť (1 = normálna).
+  //    Biela časť: tmavé jadrá. Čierna časť: tmavé jadrá (tieň za terčom) alebo svetlé okraje a jadrá (svetlá lepenka).
+  function detectHoles(L, w, s, bullet, sens = 1, valid = null) {
+    const h = w, n = w * h, half = w / 2;
+    const near = (xm, ym, ks) => (Math.abs(xm) < 10 || Math.abs(ym) < 10)
+      && ks.some(k => AXES.some(([ux, uy]) => Math.abs(xm - ux * labelR(k)) < 8 && Math.abs(ym - uy * labelR(k)) < 8));
+    const Rmm = new Float32Array(n), inM = new Uint8Array(n), outM = new Uint8Array(n), skipIn = new Uint8Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, xm = (x - half) / s, ym = (y - half) / s, r = Math.hypot(xm, ym);
+      Rmm[i] = valid && !valid[i] ? 999 : r;      // kde fotka chýba, nič nehľadáme
+      if (Rmm[i] > 900) continue;
+      if (r < 96) {
+        inM[i] = 1;
+        // biele čiary a čísla 7 až 9: tam svetlé miesto neznamená dieru
+        if (RINGS_IN.some(R => Math.abs(r - R) < 1.6) || near(xm, ym, [7, 8, 9])) skipIn[i] = 1;
+      } else if (r > 106 && r < 262 && !near(xm, ym, [1, 2, 3, 4, 5, 6])) outM[i] = 1;
+    }
+    // miestne pozadie: priemerná svetlosť potlače / papiera v okolí 25 x 25 mm (svetlo nebýva rovnomerné)
+    // (biele čísla a čiary do pozadia nepočítame, inak by obyčajná potlač vedľa nich vyzerala ako tmavá diera)
+    const LI = new Float32Array(n), LO = new Float32Array(n), wIn = new Uint8Array(n), sIn = [], sOut = [];
+    for (let i = 0; i < n; i++) {
+      wIn[i] = inM[i] && !skipIn[i] ? 1 : 0;
+      LI[i] = L[i] * wIn[i]; LO[i] = L[i] * outM[i];
+      if (i % 7 === 0) { if (wIn[i]) sIn.push(L[i]); else if (outM[i]) sOut.push(L[i]); }
+    }
+    const sI = integral(LI, w, h), cI = integral(wIn, w, h), sO = integral(LO, w, h), cO = integral(outM, w, h);
+    const mIn = median(sIn), mOut = median(sOut);
+    const win = Math.round(12.5 * s), kIn = 0.58 + 0.08 * sens, kOut = 0.45 + 0.08 * sens;
+    const dMin = 22 - 6 * sens;                  // tmavé jadro musí byť aj o pár stupňov tmavšie, nielen pomerom
+
+    let m = new Uint8Array(n);
+    const bright = new Uint8Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, r = Rmm[i];
+      if (r >= 262 || (r > 106 && !outM[i])) continue;
+      const x0 = x - win, y0 = y - win, x1 = x + win + 1, y1 = y + win + 1;
+      if (r <= 106) {                                           // čierna časť aj jej okraj
+        const c = cI(x0, y0, x1, y1), bg = c > win * win ? sI(x0, y0, x1, y1) / c : mIn;
+        m[i] = L[i] < bg * kIn && L[i] < bg - dMin ? 1 : 0;
+        if (r < 96 && !skipIn[i] && L[i] > bg + Math.max(45, 0.6 * bg) / sens) bright[i] = 1;
+      } else {
+        const c = cO(x0, y0, x1, y1), bg = c > win * win ? sO(x0, y0, x1, y1) / c : mOut;
+        m[i] = L[i] < bg * kOut && L[i] < bg - dMin ? 1 : 0;
+      }
+    }
+    const r1 = Math.max(1, Math.round(s));
+    m = close(m, w, h, r1);                                     // úlomky roztrhnutej diery spojí
+    m = open(m, w, h, r1);                                      // tenké čiary kruhov a smietky zmiznú
+    // na bielom papieri silnejšie otvorenie: zmiznú aj ťahy číslic (asi 2,5 mm), jadro diery ostane
+    const mw = open(m, w, h, Math.max(r1, Math.round(Math.min(1.75, 0.2 * bullet) * s)));
+    for (let i = 0; i < n; i++) if (Rmm[i] > 106) m[i] = mw[i];
+    // čierne nálepky (pásky) cez staré diery: tmavé plochy, do ktorých sa zmestí štvorec 10 mm
+    const big = morph(open(m, w, h, Math.round(5 * s)), w, h, Math.round(2 * s), true);
+    for (let i = 0; i < n; i++) if (big[i]) m[i] = 0;
+    m = open(m, w, h, r1);
+
+    const out = [];
+    for (const c of components(m, w, h).comps) {
+      const d = 2 * Math.sqrt(c.n / Math.PI) / s;              // ekvivalentný priemer v mm
+      if (d < 0.55 * bullet || d > 2.6 * bullet) continue;
+      out.push({ x: (c.cx - half) / s, y: (c.cy - half) / s, d, kind: 'dark' });
+    }
+
+    // svetlé stopy v čiernej časti: roztrhané okraje papiera alebo svetlá lepenka v diere.
+    // Zhluky spojíme rozšírením o polovicu kalibra a spočítame, koľko svetlých pixelov v zhluku je.
+    const grow = morph(bright, w, h, Math.round(0.45 * bullet * s), true);
+    const { comps, lab } = components(grow, w, h);
+    const cnt = new Float64Array(comps.length + 1);
+    for (let i = 0; i < n; i++) if (bright[i]) cnt[lab[i]]++;
+    for (const c of comps) {
+      const area = cnt[c.id] / s / s;                          // svetlá plocha v mm²
+      const size = Math.max(c.x1 - c.x0, c.y1 - c.y0) / s;
+      if (area < 0.05 * bullet * bullet / sens || size > 3.5 * bullet) continue;
+      const x = (c.cx - half) / s, y = (c.cy - half) / s;
+      if (out.some(o => Math.hypot(o.x - x, o.y - y) < 0.9 * bullet)) continue;   // už ju našlo tmavé jadro
+      out.push({ x, y, d: size, kind: 'bright' });
+    }
+    return { holes: out, mIn, mOut, mask: m, bright };
+  }
+
+  // Kontrola, že je to naozaj terč: biele čiary vnútri čierneho kruhu a biely papier okolo neho
+  function looksLikeTarget(L, valid, w, s) {
+    const half = w / 2;
+    const ringMean = r => {
+      let sum = 0, n = 0;
+      for (let a = 0; a < 360; a += 1) {
+        if (Math.min(a % 90, 90 - a % 90) < 12) continue;      // čísla na osiach
+        const t = a * Math.PI / 180;
+        for (const dr of [-0.5, 0, 0.5]) {
+          const x = Math.round(half + s * (r + dr) * Math.cos(t)), y = Math.round(half + s * (r + dr) * Math.sin(t));
+          if (x >= 0 && y >= 0 && x < w && y < w && valid[y * w + x]) { sum += L[y * w + x]; n++; }
+        }
+      }
+      return n > 300 ? sum / n : null;
+    };
+    const lines = [25, 50, 75].map(ringMean), bands = [37.5, 62.5, 87.5].map(ringMean), paper = ringMean(112.5);
+    if (lines.includes(null) || bands.includes(null) || paper === null) return false;
+    const line = lines.reduce((a, b) => a + b) / 3, band = bands.reduce((a, b) => a + b) / 3;
+    return line - band > 15 && paper - band > 50;
+  }
+
+  // Celý postup nad obrázkom (ImageBitmap / Image / Canvas). s = rozlíšenie vyrovnanej fotky v px/mm.
+  function analyze(src, bullet, { s = 2, sens = 1 } = {}) {
+    const sw = src.width, sh = src.height;
+    const toData = (kk) => {
+      const c = document.createElement('canvas');
+      c.width = Math.round(sw * kk); c.height = Math.round(sh * kk);
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.drawImage(src, 0, 0, c.width, c.height);
+      return x.getImageData(0, 0, c.width, c.height);
+    };
+    const kSmall = Math.min(1, 1000 / Math.max(sw, sh));
+    const t = findTarget(toData(kSmall));
+    if (!t) return null;
+    // 1. hrubé vyrovnanie (len afinné) a doladenie mierky, stredu a perspektívy podľa kruhov
+    const rect0 = rectify(src, sw, sh, t, s), w = rect0.width;
+    const d0 = rect0.getContext('2d').getImageData(0, 0, w, w), L0 = gray(d0);
+    const valid = new Uint8Array(w * w);
+    for (let i = 0; i < valid.length; i++) valid[i] = d0.data[i * 4 + 3] > 200 ? 1 : 0;
+    const score = ringScorer(L0, valid, w, s);
+    let g = { f: 1, dx: 0, dy: 0, p1: 0, p2: 0 };
+    g = search(gg => score(gg, false), g, [{ f: [0.1, 0.005], dx: [8, 1], dy: [8, 1] }, { f: [0.005, 0.001], dx: [1, 0.25], dy: [1, 0.25] }]);
+    const affineOnly = { ...g };
+    for (let it = 0; it < 2; it++) {
+      g = search(gg => score(gg, true), g, [{ p1: [2.4e-4, 4e-5], p2: [2.4e-4, 4e-5] }, { p1: [4e-5, 1e-5], p2: [4e-5, 1e-5] }]);
+      g = search(gg => score(gg, true), g, [{ f: [0.006, 0.002], dx: [1.5, 0.5], dy: [1.5, 0.5] }]);
+    }
+    // perspektívu berieme len vtedy, keď kruhy naozaj sedia lepšie
+    if (score(g, true) < score({ ...affineOnly, p1: 0, p2: 0 }, true) + 0.5) g = { ...affineOnly, p1: 0, p2: 0 };
+    const phi = orient(L0, valid, w, s, g);
+    // 2. konečná vyrovnaná fotka v mm papiera, priamo z pôvodnej fotky (max. 2000 px)
+    const kSrc = Math.min(1, 2000 / Math.max(sw, sh));
+    const img = remap(toData(kSrc), kSrc / kSmall, t, g, phi, s);
+    const rect = document.createElement('canvas');
+    rect.width = rect.height = img.width;
+    rect.getContext('2d').putImageData(img, 0, 0);
+    // kde fotka chýba (okraj záberu), plus 3 mm rezerva
+    const ok = new Uint8Array(img.width * img.width);
+    for (let i = 0; i < ok.length; i++) ok[i] = img.data[i * 4 + 3] ? 1 : 0;
+    const okE = morph(ok, img.width, img.width, Math.round(3 * s), false);
+    const Lf = gray(img);
+    if (!looksLikeTarget(Lf, okE, img.width, s)) return null;
+    const det = detectHoles(Lf, img.width, s, bullet, sens, okE);
+    return { rect, s, phi, geo: g, ...det };
+  }
+
+  return { analyze };
+})();
+
+// ---------- Strelnica: tréning s terčom ----------
+const RANGE_KEY  = 'shotTimer.range.v1';         // ukončené tréningy
+const ACTIVE_KEY = 'shotTimer.range.active.v1';  // rozbehnutý tréning (prežije zatvorenie appky)
+const LAST_KEY   = 'shotTimer.range.last';       // naposledy vybraná zbraň, náboje, vzdialenosť
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const HALF = 275;        // terč kreslíme v milimetroch ako štvorec 550 x 550, stred je (0, 0)
+const RING = 25;         // ISSF 25 m: 10-ka má polomer 25 mm, každý ďalší kruh je o 25 mm väčší
+const LOUPE_MM = 50;     // koľko milimetrov terča vidno v lupe
+
+function loadJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; }
+}
+function saveJson(key, value) {
+  try {
+    if (value === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch (err) { log('Ukladanie zlyhalo: ' + err.message); }
+}
+
+let rangeSessions = loadJson(RANGE_KEY, []);   // najnovší tréning je na začiatku
+let active = loadJson(ACTIVE_KEY, null);
+let curRound = active ? active.rounds.length - 1 : 0;
+let placing = null;                             // bod, ktorý práve posúvaš prstom
+let review = null;    // kontrola dier z fotky: { href, cands: [{x, y}], skipped, bitmap, sens }
+let distInit = false;
+
+const saveActive = () => saveJson(ACTIVE_KEY, active);
+const saveRange = () => { saveJson(RANGE_KEY, rangeSessions); requestPersist(); };
+
+// el() funguje len pre HTML, SVG prvky treba robiť cez createElementNS
+function svgEl(tag, attrs = {}, children = []) {
+  const e = document.createElementNS(SVG_NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  e.append(...children);
+  return e;
+}
+
+const fmt1 = v => v === null ? '-' : v.toFixed(1).replace('.', ',');
+// slovenské tvary: 1 kolo, 2 kolá, 5 kôl
+const pl = (n, one, few, many) => n === 1 ? one : (n >= 2 && n <= 4 ? few : many);
+
+// Priemer diery podľa kalibru: "9x19" -> 9 mm, ".22 LR" -> 5,6 mm, "45 ACP" -> 11,4 mm
+function bulletMm(caliber) {
+  const c = String(caliber || '').trim().replace(',', '.');
+  const m = c.match(/^(\d*\.?\d+)/);
+  if (m) {
+    let v = parseFloat(m[1]);
+    if (c.startsWith('.')) v *= 25.4;                    // .22 / .45 / .357 sú palce
+    else if (v >= 17 && v < 100) v = v / 100 * 25.4;     // "22 LR", "45 ACP"
+    else if (v >= 100 && v < 1000) v = v / 1000 * 25.4;  // "357 Magnum"
+    if (v >= 4 && v <= 13) return Math.round(v * 10) / 10;
+  }
+  return 9;
+}
+
+// Body za zásah. Diera sa počíta do vyššieho kruhu, ak sa okrajom dotkne jeho čiary.
+// x = vnútorná 10-ka (pri rovnosti bodov rozhoduje počet X)
+function scoreHit(h, bullet) {
+  if (h.miss) return { pts: 0, x: false };
+  const s = Math.hypot(h.x, h.y) - bullet / 2;   // vzdialenosť okraja diery od stredu (mm)
+  if (s > RING * 10) return { pts: 0, x: false };
+  return { pts: Math.min(10, 11 - Math.ceil(s / RING)), x: s <= RING / 2 };
+}
+
+function hitStats(hits, bullet) {
+  let pts = 0, x = 0;
+  for (const h of hits) { const s = scoreHit(h, bullet); pts += s.pts; if (s.x) x++; }
+  return { n: hits.length, pts, x, avg: hits.length ? pts / hits.length : null };
+}
+const sessionStats = s => hitStats(s.rounds.flatMap(r => r.hits), s.bullet);
+
+// ---- Rozptyl skupiny (počítajú sa len zásahy s polohou, nie "mimo terča") ----
+// mx, my = stred zásahov v mm (x doprava, y dole), es = dva najvzdialenejšie zásahy, mr = stredný polomer
+function groupStats(hits) {
+  const p = hits.filter(h => !h.miss);
+  if (!p.length) return null;
+  const mx = p.reduce((s, h) => s + h.x, 0) / p.length;
+  const my = p.reduce((s, h) => s + h.y, 0) / p.length;
+  let es = 0;
+  for (let i = 0; i < p.length; i++)
+    for (let j = i + 1; j < p.length; j++) es = Math.max(es, Math.hypot(p[i].x - p[j].x, p[i].y - p[j].y));
+  const mr = p.reduce((s, h) => s + Math.hypot(h.x - mx, h.y - my), 0) / p.length;
+  return { n: p.length, mx, my, es, mr };
+}
+
+const cm = mm => fmt1(mm / 10);
+// veľkosť na terči -> uhol v uhlových minútach (dist v metroch)
+const moa = (mm, dist) => Math.atan(mm / (dist * 1000)) * 180 / Math.PI * 60;
+
+function dirText(g) {
+  const parts = [];
+  // \u00a0 = nedeliteľná medzera, aby sa "dole 2,0" nerozdelilo na dva riadky
+  if (Math.abs(g.mx) >= 5) parts.push((g.mx > 0 ? 'vpravo' : 'vľavo') + '\u00a0' + cm(Math.abs(g.mx)));
+  if (Math.abs(g.my) >= 5) parts.push((g.my > 0 ? 'dole' : 'hore') + '\u00a0' + cm(Math.abs(g.my)));
+  return parts.length ? parts.join(', ') : 'v strede';
+}
+
+function groupCell(g, kind, dist) {
+  if (!g || (kind !== 'mpi' && g.n < 2)) return el('td', { textContent: '-' });
+  if (kind === 'mpi') return el('td', {}, [cm(Math.hypot(g.mx, g.my)) + ' cm', el('small', { textContent: dirText(g) })]);
+  const v = kind === 'es' ? g.es : g.mr;
+  return el('td', {}, [cm(v) + ' cm', el('small', { textContent: fmt1(moa(v, dist)) + ' MOA' })]);
+}
+
+function groupRows(round, all, dist) {
+  return [['mpi', 'Stred zásahov'], ['es', 'Rozptyl (ES)'], ['mr', 'Stredný polomer']].map(([k, label]) =>
+    el('tr', {}, [el('td', { textContent: label }), groupCell(round, k, dist), groupCell(all, k, dist)]));
+}
+
+// Zelený krížik v strede zásahov + čiarkovaný kruh so stredným polomerom
+function mpiMark(g) {
+  const L = 10;
+  const d = `M${g.mx - L} ${g.my}H${g.mx + L}M${g.mx} ${g.my - L}V${g.my + L}`;
+  const ns = { fill: 'none', 'vector-effect': 'non-scaling-stroke' };
+  return svgEl('g', {}, [
+    svgEl('circle', { cx: g.mx, cy: g.my, r: g.mr, stroke: '#3ddc84', 'stroke-width': 1.5, 'stroke-dasharray': '4 3', ...ns }),
+    svgEl('path', { d, stroke: '#111', 'stroke-width': 4, ...ns }),
+    svgEl('path', { d, stroke: '#3ddc84', 'stroke-width': 2, ...ns }),
+  ]);
+}
+
+// Kresba terča (raz, do <defs>). Farby sú priamo v atribútoch, aby ich videla aj lupa cez <use>.
+function buildTargetArt() {
+  const line = (r, color) => svgEl('circle', { r, fill: 'none', stroke: color, 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' });
+  const g = svgEl('g', { id: 'tgtArt' }, [
+    svgEl('rect', { x: -HALF, y: -HALF, width: 2 * HALF, height: 2 * HALF, fill: '#f6f5f0' }),
+    svgEl('circle', { r: RING * 4, fill: '#1b1b1b' }),         // čierny stred = kruhy 7 až 10
+  ]);
+  for (let k = 1; k <= 10; k++) g.append(line(RING * (11 - k), k >= 8 ? '#e6e6e6' : '#2a2a2a'));
+  g.append(line(RING / 2, '#e6e6e6'));                        // vnútorná 10-ka
+  for (let k = 1; k <= 9; k++) {
+    const r = RING * (11 - k) - RING / 2;                      // číslo je v strede pásu
+    for (const [x, y] of [[-r, 0], [r, 0], [0, -r], [0, r]]) {
+      const t = svgEl('text', { x, y, fill: k >= 7 ? '#e6e6e6' : '#2a2a2a', 'font-size': 13, 'font-weight': 700,
+        'font-family': 'system-ui, sans-serif', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+      t.textContent = k;
+      g.append(t);
+    }
+  }
+  $('tgtDefs').append(g);
+}
+
+function hitCircle(h, bullet, current) {
+  return svgEl('circle', { cx: h.x, cy: h.y, r: bullet / 2, fill: current ? '#f28c1b' : '#6fa8dc',
+    opacity: current ? 1 : 0.85, stroke: '#111', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' });
+}
+
+// ---- Formulár "Nový tréning" ----
+const calKey = c => String(c || '').toLowerCase().replace(/[\s.,]/g, '').replace(/[×*]/g, 'x');
+
+function renderAmmoSelect(prefer) {
+  const gun = gear.guns.find(g => g.id === $('rGun').value);
+  const sel = $('rAmmo');
+  const opt = a => el('option', { value: a.id, textContent: `${GEAR.ammo.title(a)} (${a.qty} ks)` });
+  const ammo = [...gear.ammo].sort(GEAR.ammo.sort);
+  const match = ammo.filter(a => gun && calKey(a.caliber) === calKey(gun.caliber));
+  const other = ammo.filter(a => !match.includes(a));
+  const kids = match.map(opt);
+  if (other.length) kids.push(el('optgroup', { label: 'Iný kaliber' }, other.map(opt)));
+  kids.push(el('option', { value: '', textContent: 'Neodpočítavať zo skladu' }));
+  sel.replaceChildren(...kids);
+  const ok = prefer !== undefined && [...sel.options].some(o => o.value === prefer);
+  sel.value = ok ? prefer : (match[0]?.id ?? '');
+}
+
+function renderRangeStart() {
+  const last = loadJson(LAST_KEY, {});
+  const guns = [...gear.guns].sort(GEAR.guns.sort);
+  $('rNoGun').hidden = guns.length > 0;
+  $('rForm').hidden = guns.length === 0;
+  const keep = $('rGun').value || last.gunId;
+  $('rGun').replaceChildren(...guns.map(g => el('option', { value: g.id, textContent: `${g.name} (${g.caliber})` })));
+  if (guns.some(g => g.id === keep)) $('rGun').value = keep;
+  renderAmmoSelect(last.ammoId);
+  if (!distInit && last.dist) $('rDist').value = last.dist;
+  distInit = true;
+}
+
+$('rGun').addEventListener('change', () => renderAmmoSelect());
+
+$('rForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const gun = gear.guns.find(g => g.id === $('rGun').value);
+  if (!gun) return;
+  const ammo = gear.ammo.find(a => a.id === $('rAmmo').value) || null;
+  const dist = parseFloat(String($('rDist').value).replace(',', '.'));
+  active = {
+    id: newId(), ts: Date.now(), target: 'issf25',
+    gunId: gun.id, gunName: gun.name, caliber: gun.caliber, bullet: bulletMm(gun.caliber),
+    ammoId: ammo ? ammo.id : null, ammoName: ammo ? GEAR.ammo.title(ammo) : '',
+    dist, rounds: [{ hits: [] }],
+  };
+  curRound = 0;
+  saveJson(LAST_KEY, { gunId: gun.id, ammoId: ammo ? ammo.id : '', dist });
+  saveActive();
+  renderRange();
+  window.scrollTo(0, 0);
+});
+
+// ---- Rozbehnutý tréning ----
+function renderActive() {
+  const a = active;
+  const round = a.rounds[curRound];
+  closeEnd();
+  $('rTitle').textContent = a.gunName;
+  $('rSub').textContent = [a.ammoName || 'náboje bez evidencie', fmt1(a.dist).replace(',0', '') + ' m',
+    'diera ' + fmt1(a.bullet).replace(',0', '') + ' mm'].join(' · ');
+
+  const chips = a.rounds.map((r, i) => {
+    const b = el('button', { textContent: `${i + 1}. kolo` });
+    b.setAttribute('aria-pressed', i === curRound);
+    b.addEventListener('click', () => { curRound = i; renderActive(); });
+    return b;
+  });
+  const add = el('button', { textContent: '+ Nové kolo' });
+  add.disabled = a.rounds[a.rounds.length - 1].hits.length === 0;   // prázdne kolo nemá zmysel pridávať
+  add.addEventListener('click', () => {
+    a.rounds.push({ hits: [] });
+    curRound = a.rounds.length - 1;
+    saveActive();
+    renderActive();
+  });
+  $('rRounds').replaceChildren(...chips, add);
+  // vybrané kolo posunieme do viditeľnej časti riadku (len vodorovne, stránka ostane na mieste)
+  const cr = $('rRounds').getBoundingClientRect(), br = chips[curRound].getBoundingClientRect();
+  if (br.left < cr.left || br.right > cr.right) $('rRounds').scrollLeft += br.left - cr.left - 8;
+
+  if (review) { renderReview(); return; }
+  $('rReview').hidden = true;
+  document.querySelector('#rActive .noReview').hidden = false;
+  document.querySelector('#rActive .rHint').hidden = false;
+  $('tgtPhoto').replaceChildren();
+
+  // Na terči: staršie kolá modrou, aktuálne kolo oranžovou navrchu
+  const circles = [];
+  a.rounds.forEach((r, i) => {
+    if (i !== curRound) for (const h of r.hits) if (!h.miss) circles.push(hitCircle(h, a.bullet, false));
+  });
+  for (const h of round.hits) if (!h.miss) circles.push(hitCircle(h, a.bullet, true));
+  $('tgtHits').replaceChildren(...circles);
+
+  const rs = hitStats(round.hits, a.bullet);
+  $('rN').textContent = rs.n;
+  $('rPts').textContent = rs.pts;
+  $('rAvg').textContent = fmt1(rs.avg);
+  const ss = sessionStats(a);
+  const nr = a.rounds.filter(r => r.hits.length).length;
+  $('rTotal').textContent = ss.n ? `Celý tréning: ${nr} ${pl(nr, 'kolo', 'kolá', 'kôl')} · ${ss.n} ${pl(ss.n, 'výstrel', 'výstrely', 'výstrelov')} · `
+    + `${ss.pts} ${pl(ss.pts, 'bod', 'body', 'bodov')} · priemer ${fmt1(ss.avg)}` : '';
+
+  const gr = groupStats(round.hits);
+  $('gRows').replaceChildren(...groupRows(gr, groupStats(a.rounds.flatMap(r => r.hits)), a.dist));
+  $('tgtMpi').replaceChildren(...(gr && gr.n >= 2 ? [mpiMark(gr)] : []));
+
+  $('rRows').replaceChildren(...round.hits.map((h, i) => {
+    const s = scoreHit(h, a.bullet);
+    const del = el('button', { textContent: 'Zmazať' });
+    del.setAttribute('aria-label', `Zmazať zásah ${i + 1}`);
+    del.addEventListener('click', () => { round.hits.splice(i, 1); saveActive(); renderActive(); });
+    return el('tr', {}, [
+      el('td', { textContent: i + 1 }),
+      el('td', { textContent: h.miss ? 'mimo terča' : (s.pts ? s.pts + (s.x ? ' (X)' : '') : '0 (mimo kruhov)') }),
+      el('td', {}, [del]),
+    ]);
+  }));
+  $('rUndo').disabled = round.hits.length === 0;
+}
+
+function addHit(h) {
+  active.rounds[curRound].hits.push(h);
+  saveActive();
+  renderActive();
+  if (navigator.vibrate) navigator.vibrate(15);
+}
+
+$('rUndo').addEventListener('click', () => {
+  active.rounds[curRound].hits.pop();
+  saveActive();
+  renderActive();
+});
+$('rMiss').addEventListener('click', () => addHit({ miss: true }));
+
+// ---- Ťukanie na terč s lupou ----
+const tgt = $('tgt');
+
+function toTarget(e) {
+  // obrazovkové súradnice -> milimetre na terči
+  const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(tgt.getScreenCTM().inverse());
+  return { x: Math.round(p.x * 10) / 10, y: Math.round(p.y * 10) / 10 };
+}
+const onTarget = p => Math.abs(p.x) <= HALF && Math.abs(p.y) <= HALF;
+
+function movePlacing(e) {
+  placing = toTarget(e);
+  const loupe = $('loupe');
+  loupe.hidden = !onTarget(placing);
+  if (loupe.hidden) return;
+  const size = loupe.offsetWidth;
+  let top = e.clientY - size - 50;                     // lupa nad prstom
+  if (top < 8) top = e.clientY + 50;                   // pri hornom okraji pod prstom
+  loupe.style.left = Math.max(8, Math.min(innerWidth - size - 8, e.clientX - size / 2)) + 'px';
+  loupe.style.top = top + 'px';
+  const half = LOUPE_MM / 2, r = active.bullet / 2, { x, y } = placing;
+  $('loupeSvg').setAttribute('viewBox', `${x - half} ${y - half} ${LOUPE_MM} ${LOUPE_MM}`);
+  const stroke = { stroke: '#2a6ad1', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' };
+  $('loupeMark').replaceChildren(
+    svgEl('circle', { cx: x, cy: y, r, fill: 'rgba(242,140,27,.55)', ...stroke }),
+    svgEl('path', { d: `M${x - half} ${y}H${x - r - 2}M${x + r + 2} ${y}H${x + half}M${x} ${y - half}V${y - r - 2}M${x} ${y + r + 2}V${y + half}`, ...stroke }),
+  );
+}
+
+function stopPlacing() {
+  placing = null;
+  $('loupe').hidden = true;
+}
+
+tgt.addEventListener('pointerdown', e => {
+  if (!active || e.button !== 0) return;
+  e.preventDefault();
+  tgt.setPointerCapture(e.pointerId);
+  movePlacing(e);
+});
+tgt.addEventListener('pointermove', e => { if (placing) movePlacing(e); });
+tgt.addEventListener('pointerup', () => {
+  if (!placing) return;
+  const p = placing;
+  stopPlacing();
+  if (!onTarget(p)) return;                            // pustenie mimo terča = zrušené
+  if (review) toggleCand(p); else addHit(p);
+});
+tgt.addEventListener('pointercancel', stopPlacing);
+tgt.addEventListener('contextmenu', e => e.preventDefault());   // dlhé podržanie neotvorí menu
+
+// ---- Fotka terča: automatické hľadanie dier ----
+function renderReview() {
+  const a = active, r = review;
+  $('rReview').hidden = false;
+  document.querySelector('#rActive .noReview').hidden = true;
+  document.querySelector('#rActive .rHint').hidden = true;
+  // vyrovnaná fotka cez kresbu terča + modré kontrolné kruhy (musia sedieť na kruhoch na fotke)
+  const ring = R => svgEl('circle', { r: R, fill: 'none', stroke: '#19a7ff', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' });
+  $('tgtPhoto').replaceChildren(
+    svgEl('image', { href: r.href, x: -HALF, y: -HALF, width: 2 * HALF, height: 2 * HALF, preserveAspectRatio: 'none' }),
+    ...[12.5, 25, 50, 75, 100, 125, 150, 175, 200, 225, 250].map(ring));
+  // už zapísané zásahy slabo, nájdené diery žltým krúžkom s tmavým lemom
+  const ns = { fill: 'none', 'vector-effect': 'non-scaling-stroke' };
+  const marks = a.rounds.flatMap(x => x.hits).filter(h => !h.miss).map(h => hitCircle(h, a.bullet, false));
+  for (const c of r.cands) {
+    marks.push(svgEl('circle', { cx: c.x, cy: c.y, r: a.bullet / 2 + 2, stroke: '#111', 'stroke-width': 5, ...ns }),
+      svgEl('circle', { cx: c.x, cy: c.y, r: a.bullet / 2 + 2, stroke: c.hand ? '#ff4fd8' : '#ffd21f', 'stroke-width': 2.5, ...ns }));
+  }
+  $('tgtHits').replaceChildren(...marks);
+  $('tgtMpi').replaceChildren();
+  const n = r.cands.length, found = r.found;
+  $('rReviewMsg').textContent = (found ? `Našiel som ${found} ${pl(found, 'dieru', 'diery', 'dier')}` : 'Nenašiel som žiadnu novú dieru')
+    + (r.skipped ? ` (${r.skipped} už ${pl(r.skipped, 'zapísanú', 'zapísané', 'zapísaných')} som vynechal)` : '') + '.'
+    + (r.added || r.removed ? ` Ty si pridal ${r.added} a odstránil ${r.removed}.` : ' Skontroluj ich a oprav ťuknutím.');
+  $('rReviewUndo').disabled = r.history.length === 0;
+  $('rReviewOk').textContent = n ? `Zapísať ${n} ${pl(n, 'zásah', 'zásahy', 'zásahov')} do ${curRound + 1}. kola` : 'Zapísať';
+  $('rReviewOk').disabled = n === 0;
+  $('rReviewSens').hidden = r.sens > 1;
+}
+
+// Ťuknutie na krúžok ho odstráni, ťuknutie inde pridá dieru. Krúžok sa ráta len priamo pod prstom,
+// aby sa dala pridať aj diera tesne vedľa inej (dve diery sa môžu dotýkať).
+function toggleCand(p) {
+  const r = review, hitR = active.bullet / 2 + 3;
+  let best = -1, bd = Infinity;
+  r.cands.forEach((c, i) => { const d = Math.hypot(c.x - p.x, c.y - p.y); if (d < hitR && d < bd) { bd = d; best = i; } });
+  if (best >= 0) {
+    const [c] = r.cands.splice(best, 1);
+    r.history.push({ op: 'del', c, i: best });
+    if (c.hand) r.added--; else r.removed++;
+  } else {
+    const c = { x: p.x, y: p.y, hand: true };
+    r.cands.push(c);
+    r.history.push({ op: 'add', c });
+    r.added++;
+  }
+  if (navigator.vibrate) navigator.vibrate(10);
+  renderReview();
+}
+
+function undoReview() {
+  const r = review, h = r.history.pop();
+  if (!h) return;
+  if (h.op === 'add') { r.cands.splice(r.cands.indexOf(h.c), 1); r.added--; }
+  else { r.cands.splice(h.i, 0, h.c); if (h.c.hand) r.added++; else r.removed--; }
+  renderReview();
+}
+
+async function analyzePhoto(bitmap, sens) {
+  const st = $('rPhotoStatus');
+  st.classList.remove('err');
+  st.textContent = 'Hľadám terč a diery…';
+  $('rReviewSens').disabled = true;
+  await new Promise(r => setTimeout(r, 30));                  // nech sa správa stihne zobraziť
+  let res = null;
+  try { res = TV.analyze(bitmap, active.bullet, { s: 2, sens }); }
+  catch (err) { log('Spracovanie fotky zlyhalo: ' + err.message); }
+  $('rReviewSens').disabled = false;
+  if (!res) {
+    st.classList.add('err');
+    st.textContent = 'Terč som na fotke nenašiel. Odfoť ho celý, čo najviac spredu, rovno a pri dobrom svetle.';
+    if (review) { review = null; renderActive(); }
+    return;
+  }
+  st.textContent = '';
+  // diery zapísané v tomto tréningu (aj v starších kolách) vynecháme, nech sa neprepisujú dvakrát
+  const old = active.rounds.flatMap(x => x.hits).filter(h => !h.miss);
+  const near = Math.max(0.8 * active.bullet, 5);
+  const cands = [], round1 = v => Math.round(v * 10) / 10;
+  let skipped = 0;
+  for (const h of res.holes) {
+    if (old.some(o => Math.hypot(o.x - h.x, o.y - h.y) < near)) { skipped++; continue; }
+    cands.push({ x: round1(h.x), y: round1(h.y) });
+  }
+  // JPEG nemá priehľadnosť: miesta mimo záberu vyplníme neutrálnou sivou (inak by boli čierne)
+  const bgc = Object.assign(document.createElement('canvas'), { width: res.rect.width, height: res.rect.height });
+  const bx = bgc.getContext('2d');
+  bx.fillStyle = '#9a9a9a'; bx.fillRect(0, 0, bgc.width, bgc.height);
+  bx.drawImage(res.rect, 0, 0);
+  review = { href: bgc.toDataURL('image/jpeg', 0.85), cands, found: cands.length, skipped, bitmap, sens,
+    history: [], added: 0, removed: 0 };
+  renderActive();
+  $('tgt').scrollIntoView({ block: 'center' });
+}
+
+// "Odfotiť" otvorí rovno fotoaparát, "Nahrať" galériu alebo súbory
+$('rPhotoCam').addEventListener('click', () => $('rPhotoInCam').click());
+$('rPhotoFile').addEventListener('click', () => $('rPhotoIn').click());
+async function onPhotoPicked(e) {
+  const file = e.target.files[0];
+  e.target.value = '';                                         // tú istú fotku sa dá vybrať znova
+  if (!file || !active) return;
+  let bitmap;
+  try { bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch {
+    $('rPhotoStatus').classList.add('err');
+    $('rPhotoStatus').textContent = 'Túto fotku sa nepodarilo otvoriť.';
+    return;
+  }
+  analyzePhoto(bitmap, 1);
+}
+$('rPhotoInCam').addEventListener('change', onPhotoPicked);
+$('rPhotoIn').addEventListener('change', onPhotoPicked);
+$('rReviewUndo').addEventListener('click', undoReview);
+$('rReviewSens').addEventListener('click', () => analyzePhoto(review.bitmap, 1.6));
+$('rReviewCancel').addEventListener('click', () => { review = null; renderActive(); });
+$('rReviewOk').addEventListener('click', () => {
+  active.rounds[curRound].hits.push(...review.cands.map(c => ({ x: c.x, y: c.y })));
+  review = null;
+  saveActive();
+  renderActive();
+  if (navigator.vibrate) navigator.vibrate(30);
+});
+
+// ---- Ukončenie tréningu ----
+function closeEnd() {
+  $('rEndForm').hidden = true;
+  $('rEnd').hidden = false;
+}
+
+function discardActive() {
+  active = null;
+  saveActive();
+  renderRange();
+}
+
+$('rEnd').addEventListener('click', () => {
+  const ss = sessionStats(active);
+  if (ss.n === 0) {
+    if (confirm('Tréning nemá žiadny zásah. Zahodiť ho?')) discardActive();
+    return;
+  }
+  const ammo = gear.ammo.find(x => x.id === active.ammoId);
+  const nr = active.rounds.filter(r => r.hits.length).length;
+  $('rEndText').textContent = `Spolu ${ss.n} ${pl(ss.n, 'výstrel', 'výstrely', 'výstrelov')} v ${nr} ${pl(nr, 'kole', 'kolách', 'kolách')}, `
+    + `${ss.pts} ${pl(ss.pts, 'bod', 'body', 'bodov')}.` + (ammo ? '' : ' Náboje sa zo skladu neodpočítajú.');
+  $('rUsedLabel').hidden = !ammo;
+  $('rUsed').disabled = !ammo;
+  if (ammo) {
+    $('rUsedName').textContent = `${GEAR.ammo.title(ammo)} (máš ${ammo.qty} ks)`;
+    $('rUsed').value = ss.n;
+  }
+  $('rEnd').hidden = true;
+  $('rEndForm').hidden = false;
+  $('rEndForm').scrollIntoView({ block: 'center' });
+});
+
+$('rEndForm').querySelector('[data-cancel]').addEventListener('click', closeEnd);
+$('rDiscard').addEventListener('click', () => {
+  if (confirm('Zahodiť tréning bez uloženia? Zásahy sa stratia.')) discardActive();
+});
+
+$('rEndForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const ammo = gear.ammo.find(x => x.id === active.ammoId);
+  const used = ammo ? Math.max(0, parseInt($('rUsed').value, 10) || 0) : 0;
+  if (ammo) {
+    ammo.qty = Math.max(0, ammo.qty - used);
+    saveGear();
+    renderGear();
+  }
+  rangeSessions.unshift({ ...active, end: Date.now(), used, rounds: active.rounds.filter(r => r.hits.length) });
+  saveRange();
+  active = null;
+  saveActive();
+  renderRange();
+  window.scrollTo(0, 0);
+});
+
+// ---- Uložené tréningy ----
+function miniTarget(s) {
+  const all = s.rounds.flatMap(r => r.hits);
+  const g = groupStats(all);
+  return svgEl('svg', { viewBox: `${-HALF} ${-HALF} ${2 * HALF} ${2 * HALF}`, class: 'miniTgt', role: 'img', 'aria-label': 'Zásahy na terči' }, [
+    svgEl('use', { href: '#tgtArt' }),
+    ...all.filter(h => !h.miss).map(h => hitCircle(h, s.bullet, true)),
+    ...(g && g.n >= 2 ? [mpiMark(g)] : []),
+  ]);
+}
+
+function rangeItem(s) {
+  const ss = sessionStats(s);
+  const date = new Date(s.ts).toLocaleString('sk-SK', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const det = el('details', { className: 'rItem' }, [
+    el('summary', {}, [
+      el('div', { className: 'rL1' }, [el('span', { textContent: date }), el('b', { textContent: `${ss.pts} b.` })]),
+      el('div', { className: 'rL2', textContent: `${s.gunName} · ${fmt1(s.dist).replace(',0', '')} m · ${ss.n}× · priemer ${fmt1(ss.avg)}` }),
+    ]),
+  ]);
+  // Obsah sa kreslí až pri prvom otvorení, nech je zoznam rýchly aj pri stovkách tréningov
+  det.addEventListener('toggle', () => {
+    if (!det.open || det.dataset.built) return;
+    det.dataset.built = '1';
+    const del = el('button', { className: 'del', textContent: 'Zmazať tréning' });
+    del.addEventListener('click', () => {
+      if (!confirm('Zmazať tento tréning? Náboje sa do skladu nevrátia.')) return;
+      rangeSessions = rangeSessions.filter(x => x.id !== s.id);
+      saveRange();
+      renderRangeList();
+    });
+    const rows = s.rounds.map((r, i) => {
+      const rs = hitStats(r.hits, s.bullet), g = groupStats(r.hits);
+      return el('tr', {}, [el('td', { textContent: i + 1 }), el('td', { textContent: rs.n }),
+        el('td', { textContent: rs.pts }), el('td', { textContent: fmt1(rs.avg) }),
+        el('td', { textContent: g && g.n >= 2 ? cm(g.es) : '-' })]);
+    });
+    const g = groupStats(s.rounds.flatMap(r => r.hits));
+    const lines = [`Náboje: ${s.ammoName || 'bez evidencie'}` + (s.used ? ` · zo skladu ${s.used} ks` : '')];
+    if (g) lines.push(`Stred zásahov: ${cm(Math.hypot(g.mx, g.my))} cm (${dirText(g)})`);
+    if (g && g.n >= 2) lines.push(`Rozptyl ES ${cm(g.es)} cm (${fmt1(moa(g.es, s.dist))} MOA) · stredný polomer `
+      + `${cm(g.mr)} cm (${fmt1(moa(g.mr, s.dist))} MOA)`);
+    lines.push(`Vnútorné desiatky (X): ${ss.x}`);
+    det.append(el('div', { className: 'rBody' }, [
+      ...lines.map(t => el('p', { className: 'muted', textContent: t })),
+      miniTarget(s),
+      el('table', {}, [
+        el('thead', {}, [el('tr', {}, ['Kolo', 'Výstr.', 'Body', 'Priemer', 'ES cm'].map(t => el('th', { textContent: t })))]),
+        el('tbody', {}, rows),
+      ]),
+      del,
+    ]));
+  });
+  return det;
+}
+
+function renderRangeList() {
+  $('rList').replaceChildren(...rangeSessions.map(rangeItem));
+  $('rEmpty').hidden = rangeSessions.length > 0;
+}
+
+function renderRange() {
+  if (!active) review = null;
+  $('rStart').hidden = !!active;
+  $('rActive').hidden = !active;
+  if (active) {
+    curRound = Math.min(curRound, active.rounds.length - 1);
+    renderActive();
+  } else {
+    renderRangeStart();
+  }
+  renderRangeList();
+}
+
+buildTargetArt();
+
+// ---------- Štatistiky ----------
+const NO_AMMO = 'bez evidencie';
+
+// Jeden riadok na tréning: všetko, čo štatistiky potrebujú
+function summarize(s) {
+  const ss = sessionStats(s);
+  const g = groupStats(s.rounds.flatMap(r => r.hits));
+  return {
+    s, ts: s.ts, n: ss.n, pts: ss.pts, avg: ss.avg,
+    mr: g && g.n >= 2 ? moa(g.mr, s.dist) : null,             // stredný polomer v MOA
+    gunId: s.gunId, gunName: (gear.guns.find(x => x.id === s.gunId) || { name: s.gunName }).name,
+    ammo: s.ammoName || NO_AMMO,
+  };
+}
+
+const sDate = ts => new Date(ts).toLocaleDateString('sk-SK', { day: 'numeric', month: 'numeric', year: '2-digit' });
+const mean = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+
+function fillSelect(sel, items, allText) {
+  const keep = sel.value;
+  sel.replaceChildren(el('option', { value: '', textContent: allText }),
+    ...items.map(([v, t]) => el('option', { value: v, textContent: t })));
+  sel.value = items.some(([v]) => v === keep) ? keep : '';
+}
+
+// "posledné 3 tréningy" oproti všetkým starším; šípka je zelená, keď ide správnym smerom
+function trendNote(values, higherIsBetter) {
+  const v = values.filter(x => x !== null);
+  if (v.length < 4) return [];
+  const d = mean(v.slice(-3)) - mean(v.slice(0, -3));
+  if (Math.abs(d) < 0.05) return ['posledné 3 tréningy: bez zmeny'];
+  const good = (d > 0) === higherIsBetter;
+  // šípka nesie farbu (dobre / zle), číslo ostáva v bežnej farbe textu
+  return [el('b', {}, [el('i', { className: good ? 'good' : 'bad', textContent: d > 0 ? '▲ ' : '▼ ' }),
+    (d > 0 ? '+' : '-') + fmt1(Math.abs(d))]), 'posledné 3 tréningy oproti starším'];
+}
+
+// Pekné čísla na osi: krok 1, 2, 2,5 alebo 5 krát mocnina desiatky
+function niceScale(min, max, fromZero) {
+  if (fromZero) min = 0;
+  const range = max - min > 0 ? max - min : (Math.abs(max) || 1);
+  const raw = range / 4, p = 10 ** Math.floor(Math.log10(raw)), f = raw / p;
+  const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
+  const lo = Math.floor(min / step) * step;
+  let hi = Math.ceil(max / step) * step;
+  if (hi <= lo) hi = lo + step;
+  const ticks = [];
+  for (let t = lo; t <= hi + step / 1000; t += step) ticks.push(Math.round(t * 1000) / 1000);
+  return { lo, hi, ticks };
+}
+
+// Čiarový graf jednej veličiny v čase. points: [{ v, ts, sub }], tooltip ťukom alebo myšou, šípky na klávesnici.
+function lineChart(box, points, { unit, fromZero, max, empty }) {
+  const data = points.filter(p => p.v !== null);
+  if (!data.length) { box.replaceChildren(el('p', { className: 'muted', textContent: empty })); return; }
+  const W = Math.max(260, box.clientWidth || 320), H = 190, m = { l: 34, r: 12, t: 12, b: 26 };
+  const vals = data.map(p => p.v);
+  const sc = niceScale(Math.min(...vals), Math.max(...vals), fromZero);
+  if (max !== undefined && sc.hi > max) {
+    sc.hi = max;
+    sc.ticks = sc.ticks.filter(t => t <= max);
+    if (sc.hi <= sc.lo) { sc.lo = Math.max(0, max - 2); sc.ticks = [sc.lo, max]; }   // napr. všetky tréningy 10,0
+  }
+  const X = i => data.length === 1 ? (m.l + W - m.r) / 2 : m.l + i * (W - m.l - m.r) / (data.length - 1);
+  const Y = v => m.t + (1 - (v - sc.lo) / (sc.hi - sc.lo)) * (H - m.t - m.b);
+  const fmtTick = t => String(t).replace('.', ',');
+
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, height: H, tabindex: 0, role: 'img',
+    'aria-label': `Graf, ${data.length} ${pl(data.length, 'tréning', 'tréningy', 'tréningov')}. Šípkami prechádzaš body.` });
+  for (const t of sc.ticks) {
+    svg.append(svgEl('line', { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), class: 'ch-grid' }));
+    const tx = svgEl('text', { x: m.l - 6, y: Y(t), 'text-anchor': 'end', 'dominant-baseline': 'central', class: 'ch-tick' });
+    tx.textContent = fmtTick(t);
+    svg.append(tx);
+  }
+  // dátumy pod osou: prvý a posledný tréning
+  const xl = (i, anchor) => {
+    const t = svgEl('text', { x: X(i), y: H - 6, 'text-anchor': anchor, class: 'ch-tick' });
+    t.textContent = sDate(data[i].ts);
+    svg.append(t);
+  };
+  if (data.length === 1) xl(0, 'middle'); else { xl(0, 'start'); xl(data.length - 1, 'end'); }
+
+  const cross = svgEl('line', { y1: m.t, y2: H - m.b, class: 'ch-cross', visibility: 'hidden' });
+  svg.append(cross);
+  if (data.length > 1) svg.append(svgEl('path', { class: 'ch-line', d: data.map((p, i) => `${i ? 'L' : 'M'}${X(i)} ${Y(p.v)}`).join('') }));
+  if (data.length <= 40 || data.length === 1) data.forEach((p, i) => svg.append(svgEl('circle', { cx: X(i), cy: Y(p.v), r: 4, class: 'ch-dot' })));
+  const focus = svgEl('circle', { r: 6, class: 'ch-dot', visibility: 'hidden' });
+  svg.append(focus);
+
+  const tip = el('div', { className: 'ch-tip', hidden: true });
+  let cur = -1;
+  function show(i) {
+    cur = i;
+    const p = data[i], x = X(i);
+    cross.setAttribute('x1', x); cross.setAttribute('x2', x); cross.setAttribute('visibility', 'visible');
+    focus.setAttribute('cx', x); focus.setAttribute('cy', Y(p.v)); focus.setAttribute('visibility', 'visible');
+    tip.replaceChildren(el('span', { textContent: sDate(p.ts) }), el('b', { textContent: `${fmt1(p.v)} ${unit}` }), el('span', { textContent: p.sub }));
+    tip.hidden = false;
+    const k = box.clientWidth / W, tw = tip.offsetWidth;
+    tip.style.left = Math.max(0, Math.min(box.clientWidth - tw, x * k + (x * k > box.clientWidth / 2 ? -tw - 12 : 12))) + 'px';
+  }
+  function hide() {
+    cur = -1; tip.hidden = true;
+    cross.setAttribute('visibility', 'hidden'); focus.setAttribute('visibility', 'hidden');
+  }
+  // ukazovateľ nemusí trafiť bod, vyberie sa najbližší tréning na osi X
+  const nearest = e => {
+    const r = svg.getBoundingClientRect(), x = (e.clientX - r.left) * W / r.width;
+    let best = 0;
+    data.forEach((p, i) => { if (Math.abs(X(i) - x) < Math.abs(X(best) - x)) best = i; });
+    return best;
+  };
+  svg.addEventListener('pointermove', e => show(nearest(e)));
+  svg.addEventListener('pointerdown', e => show(nearest(e)));
+  svg.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') hide(); });
+  svg.addEventListener('blur', hide);
+  svg.addEventListener('keydown', e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    show(cur < 0 ? data.length - 1 : Math.max(0, Math.min(data.length - 1, cur + (e.key === 'ArrowRight' ? 1 : -1))));
+  });
+  box.replaceChildren(svg, tip);
+}
+
+function cmpTable(tbl, rows, firstHead) {
+  const head = el('thead', {}, [el('tr', {}, [firstHead, 'Výstr.', 'Ø body', 'Polomer'].map(t => el('th', { textContent: t })))]);
+  const body = el('tbody', {}, rows.map(r => el('tr', {}, [
+    el('td', { textContent: r.name }), el('td', { textContent: r.n }),
+    el('td', { textContent: fmt1(r.avg) }), el('td', { textContent: r.mr === null ? '-' : fmt1(r.mr) + ' MOA' }),
+  ])));
+  tbl.replaceChildren(head, body);
+}
+
+// Skupiny podľa zbrane alebo nábojov: priemer bodov zo všetkých výstrelov, polomer ako priemer tréningov
+function groupBy(list, keyFn, nameFn) {
+  const map = new Map();
+  for (const x of list) {
+    const k = keyFn(x);
+    if (!map.has(k)) map.set(k, { name: nameFn(x), n: 0, pts: 0, mrs: [] });
+    const g = map.get(k);
+    g.n += x.n; g.pts += x.pts;
+    if (x.mr !== null) g.mrs.push(x.mr);
+  }
+  return [...map.values()].map(g => ({ name: g.name, n: g.n, avg: g.n ? g.pts / g.n : null, mr: mean(g.mrs) }))
+    .sort((a, b) => (b.avg ?? -1) - (a.avg ?? -1));
+}
+
+function renderStats() {
+  const all = rangeSessions.map(summarize).sort((a, b) => a.ts - b.ts);   // zľava najstarší
+
+  // filtre ponúkajú len to, čo sa v tréningoch naozaj vyskytuje
+  const guns = new Map(all.map(x => [x.gunId, x.gunName]));
+  fillSelect($('sGun'), [...guns].sort((a, b) => a[1].localeCompare(b[1], 'sk')), 'Všetky zbrane');
+  const ammos = [...new Set(all.map(x => x.ammo))].sort((a, b) => a.localeCompare(b, 'sk'));
+  fillSelect($('sAmmo'), ammos.map(a => [a, a]), 'Všetky náboje');
+
+  const days = +$('sPeriod').value, gun = $('sGun').value, ammo = $('sAmmo').value;
+  const from = days ? Date.now() - days * 86400000 : 0;
+  const list = all.filter(x => x.ts >= from && (!gun || x.gunId === gun) && (!ammo || x.ammo === ammo));
+
+  $('sEmpty').hidden = list.length > 0;
+  $('sBody').hidden = list.length === 0;
+  if (!list.length) return;
+
+  const shots = list.reduce((s, x) => s + x.n, 0);
+  const pts = list.reduce((s, x) => s + x.pts, 0);
+  const mrs = list.map(x => x.mr).filter(v => v !== null);
+  $('sCount').textContent = list.length;
+  $('sShots').textContent = shots;
+  $('sAvg').textContent = fmt1(shots ? pts / shots : null);
+  $('sMr').textContent = mrs.length ? fmt1(mean(mrs)) + ' MOA' : '-';
+  $('sAvgD').replaceChildren(...trendNote(list.map(x => x.avg), true));
+  $('sMrD').replaceChildren(...trendNote(list.map(x => x.mr), false));
+
+  const sub = x => `${x.gunName} · ${fmt1(x.s.dist).replace(',0', '')} m · ${x.n}×`;
+  lineChart($('chPts'), list.map(x => ({ v: x.avg, ts: x.ts, sub: sub(x) })),
+    { unit: 'b. na výstrel', max: 10, empty: 'Žiadne zásahy.' });
+  lineChart($('chMr'), list.map(x => ({ v: x.mr, ts: x.ts, sub: sub(x) })),
+    { unit: 'MOA', fromZero: true, empty: 'Rozptyl sa dá spočítať až z tréningu s aspoň 2 zásahmi na terči.' });
+
+  // všetky zásahy na jednom terči (polopriehľadné, aby bolo vidno, kde sú najhustejšie)
+  const hits = list.flatMap(x => x.s.rounds.flatMap(r => r.hits.map(h => ({ ...h, b: x.s.bullet }))));
+  const g = groupStats(hits);
+  $('sMpi').textContent = g
+    ? `${g.n} ${pl(g.n, 'zásah', 'zásahy', 'zásahov')} · stred zásahov ${cm(Math.hypot(g.mx, g.my))} cm (${dirText(g)})`
+    : 'Žiadne zásahy na terči.';
+  $('sTgt').replaceChildren(svgEl('use', { href: '#tgtArt' }),
+    ...hits.filter(h => !h.miss).map(h => svgEl('circle', { cx: h.x, cy: h.y, r: h.b / 2, fill: '#f28c1b', 'fill-opacity': 0.6,
+      stroke: '#111', 'stroke-opacity': 0.6, 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' })),
+    ...(g && g.n >= 2 ? [mpiMark(g)] : []));
+
+  cmpTable($('sGuns'), groupBy(list, x => x.gunId, x => x.gunName), 'Zbraň');
+  cmpTable($('sAmmoT'), groupBy(list, x => x.ammo, x => x.ammo), 'Náboje');
+
+  // tabuľka všetkých tréningov (najnovší hore), aby sa hodnoty dali prečítať aj bez grafu
+  $('sTable').replaceChildren(
+    el('thead', {}, [el('tr', {}, ['Dátum', 'Zbraň', 'Ø body', 'Polomer'].map(t => el('th', { textContent: t })))]),
+    el('tbody', {}, [...list].reverse().map(x => el('tr', {}, [
+      el('td', { textContent: sDate(x.ts) }), el('td', { textContent: x.gunName }),
+      el('td', { textContent: fmt1(x.avg) }), el('td', { textContent: x.mr === null ? '-' : fmt1(x.mr) + ' MOA' }),
+    ]))));
+}
+
+for (const id of ['sPeriod', 'sGun', 'sAmmo']) $(id).addEventListener('change', renderStats);
+let resizeTimer;
+addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { if (!$('tab-statistiky').hidden) renderStats(); }, 150);
+});
+
+// ---------- Záložky ----------
+const TABS = ['timer', 'strelnica', 'statistiky', 'vybava'];
+
+function showTab(name) {
+  if (!TABS.includes(name)) name = 'timer';
+  for (const t of TABS) $('tab-' + t).hidden = t !== name;
+  if (name === 'strelnica') renderRange();     // výbava sa mohla medzitým zmeniť
+  if (name === 'statistiky') renderStats();
+  for (const b of document.querySelectorAll('.tabs button')) {
+    b.setAttribute('aria-current', b.dataset.tab === name ? 'page' : 'false');
+  }
+  try { localStorage.setItem('shotTimer.tab', name); } catch {}
+  window.scrollTo(0, 0);
+}
+
+for (const b of document.querySelectorAll('.tabs button')) {
+  b.addEventListener('click', () => showTab(b.dataset.tab));
+}
+
 // ---------- PWA: offline režim a inštalácia ----------
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(err => log('Service worker: ' + err.message));
@@ -516,7 +2115,11 @@ if (!('bluetooth' in navigator)) {
 if (sessions.length) $('hFilter').value = String(sessions[0].mode);   // režim posledného cvičenia
 renderShots();
 renderHistory();
+renderGear();
 updateButtons();
+let startTab = 'timer';
+try { startTab = localStorage.getItem('shotTimer.tab') || 'timer'; } catch {}
+showTab(startTab);                     // aplikácia sa otvorí na poslednej záložke
 }
 </script>
 </body>
